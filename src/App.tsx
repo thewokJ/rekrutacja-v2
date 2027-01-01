@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Layout } from './components/Layout';
 import { createDefaultState } from './data/defaultPlans';
 import { SG_TRIAL_META } from './data/fitnessNorms';
@@ -26,20 +26,39 @@ import type {
   SgTrialId,
   SgTrialInputs,
 } from './types/app';
-import { CalendarView } from './views/CalendarView';
 import { DashboardView } from './views/DashboardView';
-import { FitnessView } from './views/FitnessView';
-import { GuidesAndDocsView } from './views/GuidesAndDocsView';
-import { KnowledgeView } from './views/KnowledgeView';
-import { SettingsView } from './views/SettingsView';
 import { buildStudyCalendarEvents, type StudyProgram } from './data/studiesData';
 import { DEFAULT_SALARY_FORM, type SalaryFormState } from './data/salaryTables';
-import { SalaryView } from './views/SalaryView';
-import { StudiesView } from './views/StudiesView';
-import { TimelineView } from './views/TimelineView';
 
+const KnowledgeView = lazy(async () => ({
+  default: (await import('./views/KnowledgeView')).KnowledgeView,
+}));
+const FitnessView = lazy(async () => ({
+  default: (await import('./views/FitnessView')).FitnessView,
+}));
+const GuidesAndDocsView = lazy(async () => ({
+  default: (await import('./views/GuidesAndDocsView')).GuidesAndDocsView,
+}));
+const CalendarView = lazy(async () => ({
+  default: (await import('./views/CalendarView')).CalendarView,
+}));
+const TimelineView = lazy(async () => ({
+  default: (await import('./views/TimelineView')).TimelineView,
+}));
+const SettingsView = lazy(async () => ({
+  default: (await import('./views/SettingsView')).SettingsView,
+}));
+const SalaryView = lazy(async () => ({ default: (await import('./views/SalaryView')).SalaryView }));
+const StudiesView = lazy(async () => ({
+  default: (await import('./views/StudiesView')).StudiesView,
+}));
 export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [training, setTraining] = useState(false);
+  useEffect(() => {
+    if (activeTab !== 'knowledge') setQuickSessionToken(0);
+    if (activeTab !== 'fitness') setTraining(false);
+  }, [activeTab]);
   const [quickSessionToken, setQuickSessionToken] = useState(0);
   const [state, setState] = useState<AppState>(() => loadState(createDefaultState()));
   const [previousMilestones, setPreviousMilestones] = useState<MilestoneItem[] | null>(null);
@@ -155,7 +174,7 @@ export function App() {
       const target = prev.calendarEvents.find((e) => e.id === id);
       if (target?.milestoneId) {
         const milestones = prev.milestones.map((m) =>
-          m.id === target.milestoneId ? { ...m, done: !m.done } : m
+          m.id === target.milestoneId ? { ...m, done: !m.done } : m,
         );
         return {
           ...prev,
@@ -214,7 +233,8 @@ export function App() {
     setState((prev) => ({ ...prev, customQuestions: [...prev.customQuestions, ...qs] }));
 
   const updateSgInputs = (sgInputs: SgTrialInputs) => setState((prev) => ({ ...prev, sgInputs }));
-  const updatePolInputs = (polInputs: PolicjaTrialInputs) => setState((prev) => ({ ...prev, polInputs }));
+  const updatePolInputs = (polInputs: PolicjaTrialInputs) =>
+    setState((prev) => ({ ...prev, polInputs }));
 
   const addFitnessLog = (entry: FitnessLogEntry) =>
     setState((prev) => ({ ...prev, fitnessLogs: [...prev.fitnessLogs, entry] }));
@@ -281,7 +301,10 @@ export function App() {
   const toggleExamBagItem = (id: string) =>
     setState((prev) => ({
       ...prev,
-      examBagChecked: { ...(prev.examBagChecked ?? {}), [id]: !(prev.examBagChecked?.[id] ?? false) },
+      examBagChecked: {
+        ...(prev.examBagChecked ?? {}),
+        [id]: !(prev.examBagChecked?.[id] ?? false),
+      },
     }));
 
   const generateWeeklyPlan = (weekStartMondayIso: string): number => {
@@ -299,7 +322,7 @@ export function App() {
     const nextEvents = generateWeeklyPlanEvents(
       weekStartMondayIso,
       lowestGrade < 5 ? weakestLabel : undefined,
-      state.calendarEvents
+      state.calendarEvents,
     );
     const added = nextEvents.length - state.calendarEvents.length;
     if (added > 0) {
@@ -308,7 +331,7 @@ export function App() {
         calendarEvents: generateWeeklyPlanEvents(
           weekStartMondayIso,
           lowestGrade < 5 ? weakestLabel : undefined,
-          prev.calendarEvents
+          prev.calendarEvents,
         ),
       }));
     }
@@ -328,95 +351,102 @@ export function App() {
         updateProfile({ theme: state.profile.theme === 'light' ? 'dark' : 'light' })
       }
     >
-      {activeTab === 'dashboard' && (
-        <DashboardView
-          state={state}
-          onNavigate={setActiveTab}
-          onToggleMilestone={toggleMilestone}
-          onSwitchPlan={(targetPlan) => updateProfile({ targetPlan })}
-          rescheduleNotice={rescheduleNotice}
-          onUndoReschedule={handleUndoReschedule}
-          onShiftToPlanB={shiftToPlanB}
-          onStartQuickSession={startQuickSession}
-        />
-      )}
-      {activeTab === 'knowledge' && (
-        <KnowledgeView
-          state={state}
-          onAddAttempt={addQuizAttempt}
-          onUpdateFlashcard={updateFlashcard}
-          onAddCustomQuestion={addCustomQuestion}
-          onDeleteCustomQuestion={deleteCustomQuestion}
-          onImportQuestions={importQuestions}
-          quickSessionToken={quickSessionToken}
-        />
-      )}
-      {activeTab === 'fitness' && (
-        <FitnessView
-          state={state}
-          onUpdateSgInputs={updateSgInputs}
-          onUpdatePolInputs={updatePolInputs}
-          onUpdateProfile={updateProfile}
-          onAddLog={addFitnessLog}
-          onDeleteLog={deleteFitnessLog}
-        />
-      )}
-      {activeTab === 'guides' && (
-        <GuidesAndDocsView
-          state={state}
-          onUpdateDocument={updateDocument}
-          onAddDocument={addDocument}
-          onDeleteDocument={deleteDocument}
-          onUpdateInterviewNote={updateInterviewNote}
-          onUpdateInterviewRating={updateInterviewRating}
-          onUpdateRankingProfile={updateRankingProfile}
-          onUpdateMedicalCertDate={updateMedicalCertDate}
-          onToggleAboItem={toggleAboItem}
-          onToggleExamBagItem={toggleExamBagItem}
-        />
-      )}
-      {activeTab === 'studies' && (
-        <StudiesView
-          studiesChecked={state.studiesChecked ?? {}}
-          onToggleStudyItem={toggleStudyItem}
-          onAddProgramToCalendar={addStudyProgramToCalendar}
-        />
-      )}
-      {activeTab === 'salary' && (
-        <SalaryView
-          form={state.salaryForm ?? DEFAULT_SALARY_FORM}
-          onChange={updateSalaryForm}
-        />
-      )}
-      {activeTab === 'timeline' && (
-        <TimelineView
-          state={state}
-          onToggleMilestone={toggleMilestone}
-          onAddMilestone={addMilestone}
-          onDeleteMilestone={deleteMilestone}
-          onUpdateMilestoneDate={updateMilestoneDate}
-          onShiftToPlanB={shiftToPlanB}
-          rescheduleNotice={rescheduleNotice}
-          onUndoReschedule={handleUndoReschedule}
-        />
-      )}
-      {activeTab === 'calendar' && (
-        <CalendarView
-          state={state}
-          onAddEvent={addEvent}
-          onToggleEvent={toggleEvent}
-          onDeleteEvent={deleteEvent}
-          onGenerateWeeklyPlan={generateWeeklyPlan}
-        />
-      )}
-      {activeTab === 'settings' && (
-        <SettingsView
-          state={state}
-          onUpdateProfile={updateProfile}
-          onReplaceState={setState}
-          onUpdatePersonalNotes={(personalNotes) => setState((prev) => ({ ...prev, personalNotes }))}
-        />
-      )}
+      <Suspense fallback={<p role="status">Ładowanie…</p>}>
+        {activeTab === 'dashboard' && (
+          <DashboardView
+            onToggleEvent={toggleEvent}
+            onTrain={() => {
+              setTraining(true);
+              setActiveTab('fitness');
+            }}
+            state={state}
+            onNavigate={setActiveTab}
+            onToggleMilestone={toggleMilestone}
+            onSwitchPlan={(targetPlan) => updateProfile({ targetPlan })}
+            rescheduleNotice={rescheduleNotice}
+            onUndoReschedule={handleUndoReschedule}
+            onShiftToPlanB={shiftToPlanB}
+            onStartQuickSession={startQuickSession}
+          />
+        )}
+        {activeTab === 'knowledge' && (
+          <KnowledgeView
+            state={state}
+            onAddAttempt={addQuizAttempt}
+            onUpdateFlashcard={updateFlashcard}
+            onAddCustomQuestion={addCustomQuestion}
+            onDeleteCustomQuestion={deleteCustomQuestion}
+            onImportQuestions={importQuestions}
+            quickSessionToken={quickSessionToken}
+          />
+        )}
+        {activeTab === 'fitness' && (
+          <FitnessView
+            initialTab={training ? 'plan' : 'calc'}
+            state={state}
+            onUpdateSgInputs={updateSgInputs}
+            onUpdatePolInputs={updatePolInputs}
+            onUpdateProfile={updateProfile}
+            onAddLog={addFitnessLog}
+            onDeleteLog={deleteFitnessLog}
+          />
+        )}
+        {activeTab === 'guides' && (
+          <GuidesAndDocsView
+            state={state}
+            onUpdateDocument={updateDocument}
+            onAddDocument={addDocument}
+            onDeleteDocument={deleteDocument}
+            onUpdateInterviewNote={updateInterviewNote}
+            onUpdateInterviewRating={updateInterviewRating}
+            onUpdateRankingProfile={updateRankingProfile}
+            onUpdateMedicalCertDate={updateMedicalCertDate}
+            onToggleAboItem={toggleAboItem}
+            onToggleExamBagItem={toggleExamBagItem}
+          />
+        )}
+        {activeTab === 'studies' && (
+          <StudiesView
+            studiesChecked={state.studiesChecked ?? {}}
+            onToggleStudyItem={toggleStudyItem}
+            onAddProgramToCalendar={addStudyProgramToCalendar}
+          />
+        )}
+        {activeTab === 'salary' && (
+          <SalaryView form={state.salaryForm ?? DEFAULT_SALARY_FORM} onChange={updateSalaryForm} />
+        )}
+        {activeTab === 'timeline' && (
+          <TimelineView
+            state={state}
+            onToggleMilestone={toggleMilestone}
+            onAddMilestone={addMilestone}
+            onDeleteMilestone={deleteMilestone}
+            onUpdateMilestoneDate={updateMilestoneDate}
+            onShiftToPlanB={shiftToPlanB}
+            rescheduleNotice={rescheduleNotice}
+            onUndoReschedule={handleUndoReschedule}
+          />
+        )}
+        {activeTab === 'calendar' && (
+          <CalendarView
+            state={state}
+            onAddEvent={addEvent}
+            onToggleEvent={toggleEvent}
+            onDeleteEvent={deleteEvent}
+            onGenerateWeeklyPlan={generateWeeklyPlan}
+          />
+        )}
+        {activeTab === 'settings' && (
+          <SettingsView
+            state={state}
+            onUpdateProfile={updateProfile}
+            onReplaceState={setState}
+            onUpdatePersonalNotes={(personalNotes) =>
+              setState((prev) => ({ ...prev, personalNotes }))
+            }
+          />
+        )}
+      </Suspense>
     </Layout>
   );
 }

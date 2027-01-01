@@ -163,7 +163,7 @@ export function SalaryView({ form, onChange }: SalaryViewProps) {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+      <div className="flex flex-col gap-4">
         <div className="min-w-0">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted mb-1">
             <Wallet className="w-4 h-4 text-sg-600 dark:text-sg-500" />
@@ -176,7 +176,7 @@ export function SalaryView({ form, onChange }: SalaryViewProps) {
           </p>
         </div>
 
-        <div className="flex flex-nowrap items-center p-1 rounded-xl surface-muted self-start max-w-full overflow-x-auto no-scrollbar">
+        <div className="sections">
           {(
             [
               { id: 'sg', label: 'Straż Graniczna' },
@@ -186,6 +186,7 @@ export function SalaryView({ form, onChange }: SalaryViewProps) {
           ).map((t) => (
             <button
               key={t.id}
+              aria-pressed={tab === t.id}
               onClick={() => setTab(t.id)}
               className={`px-3.5 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                 tab === t.id

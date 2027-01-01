@@ -15,11 +15,11 @@ export default defineConfig({
       includeAssets: ['icon.svg', 'icon-maskable.svg'],
       manifest: {
         name: 'Rekrutacja SG / Policja 2027',
-        short_name: 'Rekrutacja 2027',
+        short_name: 'Rekrutacja v2',
         description:
           'Asystent przygotowań do rekrutacji do Straży Granicznej (NwOSG, MOSG, POSG) oraz Policji (KSP) — testy wiedzy, sprawność fizyczna, dokumenty, terminarz i kalendarz.',
-        theme_color: '#0C1210',
-        background_color: '#0C1210',
+        theme_color: '#103C32',
+        background_color: '#103C32',
         display: 'standalone',
         orientation: 'portrait-primary',
         lang: 'pl',

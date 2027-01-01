@@ -172,13 +172,14 @@ export function CalendarView({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Kalendarz 2027</h1>
           <p className="text-sm text-secondary mt-1">
-            Kliknij dzień, aby dodać trening, naukę lub termin formalności.
+            Wybierz dzień, aby dodać trening, naukę lub termin.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <div className="flex p-1 rounded-xl surface-muted">
+          <div className="sections">
             <button
+              aria-pressed={mode==="month"}
               onClick={() => setMode('month')}
               className={`px-3 py-1.5 min-h-[40px] rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
                 mode === 'month' ? 'bg-[var(--surface-card)] shadow-xs' : 'text-secondary'
@@ -187,6 +188,7 @@ export function CalendarView({
               Miesiąc
             </button>
             <button
+              aria-pressed={mode==="agenda"}
               onClick={() => setMode('agenda')}
               className={`px-3 py-1.5 min-h-[40px] rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
                 mode === 'agenda' ? 'bg-[var(--surface-card)] shadow-xs' : 'text-secondary'

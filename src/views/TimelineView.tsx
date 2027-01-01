@@ -141,7 +141,7 @@ export function TimelineView({
       )}
 
       {/* Filters */}
-      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto max-w-full no-scrollbar pb-0.5">
+      <div className="flex flex-wrap items-center gap-2 overflow-x-auto max-w-full no-scrollbar pb-0.5">
         {(
           [
             { id: 'all', label: 'Wszystkie' },

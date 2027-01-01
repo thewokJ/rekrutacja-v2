@@ -1,6 +1,6 @@
 import type { AppState } from '../types/app';
 
-export const STORAGE_KEY = 'rekrutacja_sg_ksp_2027_state';
+export const STORAGE_KEY = 'rekrutacja_v2_2027_state';
 export const CURRENT_SCHEMA_VERSION = 1;
 
 export function saveState(state: AppState): void {

@@ -43,7 +43,7 @@ export function SettingsView({
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="settings space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Ustawienia i kopia danych</h1>
         <p className="text-sm text-secondary mt-1">
@@ -131,7 +131,7 @@ export function SettingsView({
       </section>
 
       <section className="card p-4 sm:p-5 space-y-3">
-        <h2 className="font-bold text-base">Notatki ogólne / bieżące wydarzenia 2027</h2>
+        <h2 className="font-bold text-base">Twoje notatki</h2>
         <textarea
           rows={4}
           placeholder="Zapisuj tu np. ważne aktualności polityczno-gospodarcze, ustalenia z rozmowy telefonicznej z NwOSG lub KSP..."
@@ -143,6 +143,7 @@ export function SettingsView({
 
       <section className="card p-4 sm:p-5 space-y-4">
         <h2 className="font-bold text-base">Kopia zapasowa danych (JSON)</h2>
+        <p className="text-sm text-secondary">Masz kopię z pierwszej wersji? Wczytaj plik JSON, żeby przenieść postępy. Import zastąpi bieżące dane w v2.</p>
         <p className="text-xs text-secondary">
           Regularnie pobieraj kopię zapasową, żeby nie stracić wyników testów, dziennika treningów i notatek
           przy czyszczeniu przeglądarki lub przenoszeniu na telefon.

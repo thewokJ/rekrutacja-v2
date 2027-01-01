@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#1B4332"/>
-  <path d="M256 88L382 140v108c0 84-54 152-126 178-72-26-126-94-126-178V140L256 88z" fill="#2D6A4F" stroke="#C9973E" stroke-width="14"/>
-  <path d="M256 138l22 48 52 6-39 36 11 52-46-26-46 26 11-52-39-36 52-6z" fill="#FAF0DC"/>
-  <text x="256" y="366" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="38" fill="#FAF0DC" letter-spacing="3">SG·KSP</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="17" fill="#156348"/><path d="M32 9 51 16V31Q50 46 32 55Q14 46 13 31V16Z" fill="none" stroke="#bcf78c" stroke-width="4"/><path d="M21 29 32 22 43 29M21 38 32 31 43 38" fill="none" stroke="white" stroke-width="4"/></svg>

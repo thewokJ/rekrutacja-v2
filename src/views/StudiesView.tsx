@@ -53,7 +53,7 @@ export function StudiesView({
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* Header + Sub-tabs */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+      <div className="flex flex-col gap-4">
         <div className="min-w-0">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted mb-1">
             <GraduationCap className="w-4 h-4 text-sg-600 dark:text-sg-500" />
@@ -65,9 +65,10 @@ export function StudiesView({
           </p>
         </div>
 
-        <div className="flex flex-nowrap items-center p-1 rounded-xl surface-muted self-start max-w-full overflow-x-auto no-scrollbar">
+        <div className="sections">
           <button
-            onClick={() => setTab('compare')}
+            aria-pressed={tab === 'compare'}
+              onClick={() => setTab('compare')}
             className={`px-3 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
               tab === 'compare'
                 ? 'bg-[var(--surface-card)] shadow-xs text-[var(--text-primary)]'
@@ -79,6 +80,7 @@ export function StudiesView({
           {STUDY_PROGRAMS.map((p) => (
             <button
               key={p.id}
+              aria-pressed={tab === p.id}
               onClick={() => setTab(p.id)}
               className={`px-3 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                 tab === p.id

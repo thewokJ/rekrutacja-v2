@@ -367,7 +367,7 @@ export function KnowledgeView({
   };
 
   useEffect(() => {
-    if (quickSessionToken > 0 && quickSessionToken !== handledQuickTokenRef.current) {
+    if (!banksLoading && quickSessionToken > 0 && quickSessionToken !== handledQuickTokenRef.current) {
       handledQuickTokenRef.current = quickSessionToken;
       startQuickDueSession();
     }
@@ -478,7 +478,7 @@ export function KnowledgeView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+      <div className="flex flex-col gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight flex flex-wrap items-center gap-2.5">
             <span>Test wiedzy</span>
@@ -522,7 +522,7 @@ export function KnowledgeView({
           </p>
         </div>
 
-        <div className="flex items-center flex-nowrap p-1 rounded-xl surface-muted self-start max-w-full overflow-x-auto no-scrollbar">
+        <div className="sections">
           {(
             [
               { id: 'exam', label: 'Symulator' },
@@ -532,6 +532,7 @@ export function KnowledgeView({
           ).map((t) => (
             <button
               key={t.id}
+              aria-pressed={subTab === t.id}
               onClick={() => setSubTab(t.id)}
               className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                 subTab === t.id

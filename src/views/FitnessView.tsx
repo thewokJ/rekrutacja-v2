@@ -45,6 +45,7 @@ import type {
 } from '../types/app';
 
 interface FitnessViewProps {
+  initialTab?: FitnessTab;
   state: AppState;
   onUpdateSgInputs: (inputs: SgTrialInputs) => void;
   onUpdatePolInputs: (inputs: PolicjaTrialInputs) => void;
@@ -56,6 +57,7 @@ interface FitnessViewProps {
 type FitnessTab = 'calc' | 'timer' | 'plan' | 'history';
 
 export function FitnessView({
+  initialTab='calc',
   state,
   onUpdateSgInputs,
   onUpdatePolInputs,
@@ -63,7 +65,7 @@ export function FitnessView({
   onAddLog,
   onDeleteLog,
 }: FitnessViewProps) {
-  const [subTab, setSubTab] = useState<FitnessTab>('calc');
+  const [subTab, setSubTab] = useState<FitnessTab>(initialTab);
   const [calcFormation, setCalcFormation] = useState<SingleFormation>(
     state.profile.activeFormation === 'policja' ? 'policja' : 'sg'
   );
@@ -186,7 +188,7 @@ export function FitnessView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+      <div className="flex flex-col gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">Sprawność fizyczna</h1>
           <p className="text-sm text-secondary mt-1">
@@ -195,7 +197,7 @@ export function FitnessView({
           </p>
         </div>
 
-        <div className="flex items-center flex-nowrap p-1 rounded-xl surface-muted self-start max-w-full overflow-x-auto no-scrollbar">
+        <div className="sections">
           {(
             [
               { id: 'calc', label: 'Kalkulator' },
@@ -206,6 +208,7 @@ export function FitnessView({
           ).map((t) => (
             <button
               key={t.id}
+              aria-pressed={subTab === t.id}
               onClick={() => setSubTab(t.id)}
               className={`px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                 subTab === t.id

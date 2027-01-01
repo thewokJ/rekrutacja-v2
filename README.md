@@ -1,4 +1,12 @@
-# Rekrutacja SG / Policja 2027
+# Rekrutacja SG / Policja 2027 · v2
+
+Mobilny planer przygotowań na podstawie [oryginalnej aplikacji](https://github.com/thewokJ/rekrutacja-sg-policja-2027). Widok **Dzisiaj** łączy kalendarz, zaległości, skróty do nauki i treningu oraz aktywność z 7 dni.
+
+## Przenoszenie postępów
+W ustawieniach pierwszej wersji pobierz kopię JSON. W v2 wybierz **Więcej → Ustawienia → Importuj kopię JSON**. Import zastępuje postępy v2. Obie wersje mają osobne klucze w localStorage.
+
+## Publikacja
+W ustawieniach Pages wybierz GitHub Actions jako źródło. Każdy push na main uruchamia testy, budowanie z bazą /rekrutacja-v2/ i publikację. Workflow można też uruchomić ręcznie w zakładce Actions.
 
 Aplikacja przeglądarkowa (**React 19 + TypeScript + Vite + Tailwind CSS v4 + PWA**) pomagająca przygotować się do złożenia dokumentów i testów rekrutacyjnych do **Straży Granicznej** (`NwOSG`, `MOSG`, `POSG`) oraz **Policji** (`KSP`).
 
@@ -8,7 +16,7 @@ Aplikacja przeglądarkowa (**React 19 + TypeScript + Vite + Tailwind CSS v4 + PW
 - **Policja (KSP):** `15 czerwca 2027`, `29 września 2027`, `30 grudnia 2027`
 
 ## Funkcjonalności
-- **Pulpit** — odliczanie dni do celów A/B i terminów KSP, wskaźniki gotowości, alert o limicie 500 miejsc SG w 2027 r. (Decyzja nr 280 KGSG z 23.12.2026 r.), lista najbliższych kroków i szybkie kontakty.
+- **Dzisiaj** — odliczanie dni do celów A/B i terminów KSP, wskaźniki gotowości, alert o limicie 500 miejsc SG w 2027 r. (Decyzja nr 280 KGSG z 23.12.2026 r.), lista najbliższych kroków i szybkie kontakty.
 - **Test wiedzy (491 unikalnych pytań)** — symulator SG (`10 pytań / 15 min / próg 6 pkt`) i KSP (`40 pytań / 40 min`), fiszki z wyszukiwarką i filtrem źródła (`77` startowych + `198` unikalnych z `strazgraniczna.pl` + `216` z `pytania2025.pdf` Akademii Policji w Szczytnie), wykres historii i import/eksport własnych pytań JSON.
 - **Sprawność fizyczna** — kalkulator norm SG (6 prób → `1–6 pkt rekrut.`) oraz Policji wg **Dz.U. 2025 poz. 248** (4 próby, min. `32/60 pkt` i każda próba zaliczona), stoper i timer interwałowy z dźwiękiem (Web Audio API), plany treningowe i dziennik z wykresami progresu.
 - **Porady i dokumenty** — checklista dokumentów SG i KSP, karty kontaktowe jednostek (`NwOSG`, `MOSG`, `POSG`, `KSP`), etapy rekrutacji, bank pytań na rozmowę kwalifikacyjną i tabela porównawcza `SG vs KSP`.
