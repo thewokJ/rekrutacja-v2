@@ -49,3 +49,18 @@ npx vitest run
 npm run build
 npm run preview
 ```
+
+## Skille dla Codex
+
+W [katalogu projektu](.agents/skills) znajduje się 18 skilli z [anthropics/skills](https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070/skills). Otwórz nową sesję Codex w katalogu repozytorium. Przykładowe polecenia
+
+- `$frontend-design Popraw czytelność wykresu kariery na telefonie.`
+- `$webapp-testing Sprawdź zmianę miasta w porównaniu wynagrodzeń.`
+
+Skille są narzędziami programistycznymi. Nie wchodzą do paczki GitHub Pages. Część skryptów wymaga dodatkowych zależności lub narzędzi Claude. Każdy dołączony skill zawiera licencję Apache 2.0. Zachowano [informacje o komponentach zewnętrznych](.agents/THIRD_PARTY_NOTICES.md). W `claude-api` skrócono opis do limitu 1024 znaków.
+
+Dodatkowy `doc-coauthoring` nie zawiera osobnej licencji w tej wersji źródłowej. Aby pobrać go lokalnie po sklonowaniu projektu, wykonaj w katalogu repozytorium
+
+```sh
+curl -fsSL --create-dirs -o .agents/skills/doc-coauthoring/SKILL.md https://raw.githubusercontent.com/anthropics/skills/719bc4d770751e89b8937629f83a2f87bcdef070/skills/doc-coauthoring/SKILL.md
+```
