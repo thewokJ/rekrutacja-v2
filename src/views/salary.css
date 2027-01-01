@@ -154,3 +154,35 @@
     overflow: auto;
   }
 }
+.study-pay {
+  min-width: 0;
+}
+.study-pay legend {
+  font-weight: 650;
+  margin-bottom: 0.6rem;
+}
+.study-pay > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.65rem;
+}
+.pay .study-pay button {
+  display: grid;
+  text-align: left;
+  align-content: start;
+  justify-content: stretch;
+  gap: 0.3rem;
+  padding: 0.8rem;
+}
+.study-pay strong {
+  color: var(--accent);
+  font-size: 1.05rem;
+}
+.study-pay span {
+  font-size: 0.78rem;
+}
+.pay .study-pay button:hover,
+.pay .study-pay button:focus-visible {
+  border-color: var(--accent);
+}

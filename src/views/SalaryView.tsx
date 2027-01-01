@@ -1,3 +1,5 @@
+import { StudyPresets } from '../components/StudyPresets';
+import { serviceStudyPreset } from '../lib/studyPresets';
 import { useState } from 'react';
 import { RotateCcw, Wallet, ChevronDown } from 'lucide-react';
 import { counties } from '../data/housing';
@@ -273,6 +275,8 @@ export function SalaryView({
       benefits: { ...form.benefits, [key]: settings },
     });
   }
+  const student = serviceStudyPreset(form, key, 'student');
+  const graduate = serviceStudyPreset(form, key, 'graduate');
   const groups = sg ? SG_GROUP_OPTIONS : POLICJA_GROUP_OPTIONS,
     ranks = sg ? SG_RANK_OPTIONS : POLICJA_RANK_OPTIONS;
   const sections: [string, string[]][] = [
@@ -372,6 +376,24 @@ export function SalaryView({
                   </button>
                 ))}
               </div>
+              <StudyPresets
+                student={{
+                  amount: calculate(student, key).totalMonthlyTakeHome,
+                  description: sg
+                    ? 'WSSG · I rok, szeregowy SG, gr. 01'
+                    : 'Akademia Policji · I rok, posterunkowy, gr. 1',
+                }}
+                graduate={{
+                  amount: calculate(graduate, key).totalMonthlyTakeHome,
+                  description: sg
+                    ? 'Asystent · młodszy chorąży SG, gr. 05, 3 lata służby'
+                    : 'Specjalista · podkomisarz, gr. 6, 4 lata służby',
+                }}
+                note="Studia mundurowe. Po studiach zakładamy wymagane egzaminy i mianowanie. Dodatek służbowy jest przykładowy. Mieszkaniowe wyłączone, po studiach wybierz powiat."
+                apply={(stage) =>
+                  onChange(stage === 'student' ? student : graduate)
+                }
+              />
               <div className="pay-grid">
                 <label>
                   Służba

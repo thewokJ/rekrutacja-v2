@@ -1,3 +1,5 @@
+import { StudyPresets } from '../components/StudyPresets';
+import { cityStudyPreset } from '../lib/studyPresets';
 import { useState } from 'react';
 import { formatPln as zl } from '../lib/salaryCalculator';
 import {
@@ -32,11 +34,13 @@ function Summary({ city, p }: { city: City; p: Pay }) {
         <strong>{zl(r.monthly)}</strong>
         <p className="text-xs">
           {jobs[p.job]} · {p.months} mies. pracy ·{' '}
-          {p.base === floorFor(city, p.job)
-            ? 'minimum kategorii 2026'
-            : city === 'warszawa' && p.job === 0 && p.base === 7200
-              ? 'podstawa z oferty 979'
-              : 'własna podstawa'}
+          {p.job === 0 && p.base === 4950
+            ? 'płaca minimalna 2027'
+            : p.base === floorFor(city, p.job)
+              ? 'minimum kategorii 2026'
+              : city === 'warszawa' && p.job === 0 && p.base === 7200
+                ? 'podstawa z oferty 979'
+                : 'własna podstawa'}
         </p>
         <div className="pay-grid">
           <div>
@@ -161,6 +165,8 @@ export function Salary({
     .filter((c) => profiles[c].salary.base)
     .map((c) => pay(profiles[c].salary).annual)
     .sort((a, b) => a - b);
+  const student = cityStudyPreset(city, p, 'student');
+  const graduate = cityStudyPreset(city, p, 'graduate');
   const local = city === 'warszawa' && p.job === 0;
   return (
     <div className="pay space-y-4">
@@ -193,6 +199,20 @@ export function Salary({
           <div className="space-y-3 min-w-0">
             <section className="card panel">
               <h2>Umowa o pracę · {names[city]}</h2>
+              <StudyPresets
+                student={{
+                  amount: pay(student).monthly,
+                  description: 'Aplikant · studia równolegle z pracą',
+                }}
+                graduate={{
+                  amount: pay(graduate).monthly,
+                  description: 'Młodszy inspektor · po objęciu stanowiska',
+                }}
+                note="Porównanie według minimów kategorii z 2026 r. z uwzględnieniem płacy minimalnej 2027, bez stażu i dodatków. To nie są lokalne oferty. Wpisz faktyczną podstawę i staż pracy."
+                apply={(stage) =>
+                  patch({ salary: stage === 'student' ? student : graduate })
+                }
+              />
               <label>
                 Stanowisko
                 <select
