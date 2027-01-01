@@ -1,3 +1,5 @@
+import { MockExam } from './components/MockExam';
+import { SopView } from './views/SopView';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Layout } from './components/Layout';
 import { createDefaultState } from './data/defaultPlans';
@@ -453,6 +455,7 @@ export function App() {
       }
     >
       <Suspense fallback={<p role="status">Ładowanie…</p>}>
+        <MockExam state={state} go={setActiveTab} tab={activeTab} rate={updateInterviewRating} note={updateInterviewNote}/>
         {activeTab === 'dashboard' && (
           <DashboardView
             onToggleEvent={toggleEvent}
@@ -513,6 +516,7 @@ export function App() {
             onAddProgramToCalendar={addStudyProgramToCalendar}
           />
         )}
+        {activeTab === 'sop' && <SopView data={state.sop ?? {}} save={sop=>setState(prev=>({...prev,sop}))}/>}
         {activeTab === 'salary' && (
           <SalaryView
             form={state.salaryForm ?? DEFAULT_SALARY_FORM}

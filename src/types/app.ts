@@ -15,6 +15,7 @@ export type NavTab =
   | 'guides'
   | 'studies'
   | 'salary'
+  | 'sop'
   | 'timeline'
   | 'calendar'
   | 'settings';
@@ -229,4 +230,5 @@ export interface AppState {
   interviewRatings?: Record<string, 'confident' | 'practice'>;
   studiesChecked?: Record<string, boolean>;
   salaryForm?: SalaryFormState;
+  sop?: import('../lib/sop').SopState;
 }

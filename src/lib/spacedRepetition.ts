@@ -97,3 +97,9 @@ export function calculateStreak(
 
   return { current, todayCount };
 }
+
+export function prioritizeErrors<T extends {id:string}>(pool:T[],history:{wrongQuestionIds:string[]}[]){
+ const misses=new Map<string,number>();
+ for(const attempt of history.slice(-20))for(const id of attempt.wrongQuestionIds??[])misses.set(id,(misses.get(id)??0)+1);
+ return [...pool].sort((a,b)=>(misses.get(b.id)??0)-(misses.get(a.id)??0));
+}

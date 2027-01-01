@@ -13,6 +13,7 @@ import {
   ChevronDown,
   Sun,
   Wallet,
+  Shield,
   X,
 } from 'lucide-react';
 import type { Formation, NavTab, TargetPlan, ThemeMode } from '../types/app';
@@ -56,6 +57,7 @@ const NAV_ITEMS: {
   },
   { id: 'studies', label: 'Studia', shortLabel: 'Studia', icon: GraduationCap },
   { id: 'salary', label: 'Zarobki', shortLabel: 'Zarobki', icon: Wallet },
+  { id: 'sop', label: 'Rekrutacja SOP', shortLabel: 'SOP', icon: Shield },
   {
     id: 'timeline',
     label: 'Terminarz',
@@ -86,6 +88,7 @@ const MOBILE_MORE_TABS: NavTab[] = [
   'guides',
   'studies',
   'salary',
+  'sop',
   'timeline',
   'settings',
 ];

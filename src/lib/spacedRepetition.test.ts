@@ -97,3 +97,10 @@ describe('studyLog & streak', () => {
     expect(calculateStreak(log, '2027-01-12')).toEqual({ current: 0, todayCount: 0 });
   });
 });
+
+it('prioritizes repeated mistakes within the latest twenty sessions', async () => {
+ const {prioritizeErrors}=await import('./spacedRepetition');
+ const pool=[{id:'one'},{id:'often'}];
+ expect(prioritizeErrors(pool,[{wrongQuestionIds:['often']},{wrongQuestionIds:['one','often']}])[0].id).toBe('often');
+ expect(pool[0].id).toBe('one');
+});

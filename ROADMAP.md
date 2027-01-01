@@ -14,14 +14,14 @@ Każdy punkt obejmuje widok mobilny, sprawdzenie obliczeń lub działania oraz p
 
 ## Rekrutacja i nauka
 
-8. [ ] Pełna ścieżka rekrutacji SOP z dokumentami, wymaganiami i testami.
-9. [ ] Powtórki według częstotliwości błędów, uzupełniające istniejące fiszki.
-10. [ ] Codzienna sesja nauki przez 15 minut.
-11. [ ] Egzamin próbny obejmujący kolejne etapy rekrutacji.
-12. [ ] Symulator rozmowy z limitem czasu i wskazówkami.
-13. [ ] Ćwiczenia koncentracji, pamięci, refleksu i logiki.
-14. [ ] Rozbudowa punktacji rekrutacyjnej o kwalifikacje, szkołę i języki.
-15. [ ] Testy językowe SG po angielsku, niemiecku i rosyjsku.
+8. [x] Pełna ścieżka rekrutacji SOP z dokumentami, wymaganiami i testami.
+9. [x] Powtórki według częstotliwości błędów, uzupełniające istniejące fiszki.
+10. [x] Codzienna sesja nauki przez 15 minut.
+11. [x] Egzamin próbny obejmujący kolejne etapy rekrutacji.
+12. [x] Symulator rozmowy z limitem czasu i wskazówkami.
+13. [x] Ćwiczenia koncentracji, pamięci, refleksu i logiki.
+14. [x] Rozbudowa punktacji rekrutacyjnej o kwalifikacje, szkołę i języki.
+15. [x] Testy językowe SG po angielsku, niemiecku i rosyjsku.
 
 ## Sprawność
 

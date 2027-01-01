@@ -1,3 +1,4 @@
+import { Exercises } from '../components/Exercises';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -45,7 +46,7 @@ import {
   type QuestionSourceGroup,
 } from '../data/knowledgeQuestions';
 import { todayIsoDate } from '../lib/scheduleGenerator';
-import { calculateStreak, getDueQuestionIds } from '../lib/spacedRepetition';
+import { calculateStreak, getDueQuestionIds, prioritizeErrors } from '../lib/spacedRepetition';
 import { downloadJsonFile } from '../lib/storage';
 import type {
   AppState,
@@ -65,7 +66,7 @@ interface KnowledgeViewProps {
   quickSessionToken?: number;
 }
 
-type SubTab = 'exam' | 'study' | 'manage';
+type SubTab = 'exercises' | 'exam' | 'study' | 'manage';
 type ExamSourceScope = 'all' | 'official';
 type StudySourceFilter = 'all' | QuestionSourceGroup;
 
@@ -318,7 +319,8 @@ export function KnowledgeView({
         : formation === 'sg'
           ? Math.min(10, selectedPool.length)
           : Math.min(40, selectedPool.length);
-    const picked = shuffle(selectedPool).slice(0, targetCount);
+    const mixed=shuffle(selectedPool);
+    const picked=(mode==='review'?prioritizeErrors(mixed,state.quizAttempts):mixed).slice(0,targetCount);
     if (picked.length === 0) return;
 
     setExamQuestions(picked);
@@ -329,7 +331,7 @@ export function KnowledgeView({
     startedAtRef.current = Date.now();
   };
 
-  const startQuickDueSession = () => {
+  const startQuickDueSession = (daily=false) => {
     const formation: SingleFormation =
       state.profile.activeFormation === 'policja' ? 'policja' : 'sg';
     const basePool =
@@ -347,10 +349,11 @@ export function KnowledgeView({
       .map((id) => baseMap.get(id))
       .filter((q): q is QuizQuestion => Boolean(q));
 
-    const pickedIds = new Set(dueFromPool.slice(0, 10).map((q) => q.id));
-    const picked: QuizQuestion[] = dueFromPool.slice(0, 10);
-    if (picked.length < 10) {
-      const filler = shuffle(basePool.filter((q) => !pickedIds.has(q.id))).slice(0, 10 - picked.length);
+    const size=daily?20:10;
+    const picked = prioritizeErrors(dueFromPool,state.quizAttempts).slice(0,size);
+    const pickedIds = new Set(picked.map(q=>q.id));
+    if (picked.length < size) {
+      const filler = shuffle(basePool.filter((q) => !pickedIds.has(q.id))).slice(0, size - picked.length);
       picked.push(...filler);
     }
     if (picked.length === 0) return;
@@ -362,7 +365,7 @@ export function KnowledgeView({
     setAnswers({});
     setCurrentIdx(0);
     setFinishedAttempt(null);
-    setTimeLeft(5 * 60);
+    setTimeLeft((daily?15:5) * 60);
     startedAtRef.current = Date.now();
   };
 
@@ -527,6 +530,7 @@ export function KnowledgeView({
             [
               { id: 'exam', label: 'Symulator' },
               { id: 'study', label: 'Fiszki / Nauka' },
+              {id:'exercises',label:'Języki i refleks'},
               { id: 'manage', label: 'Własne pytania' },
             ] as { id: SubTab; label: string }[]
           ).map((t) => (
@@ -546,14 +550,18 @@ export function KnowledgeView({
         </div>
       </div>
 
-      {/* SYMULATOR EGZAMINU */}
+      {subTab==='exercises'&&<Exercises/>}
       {subTab === 'exam' && (
         <div className="space-y-6">
           {!examQuestions && (
             <>
+              <section className="card p-4 space-y-2">
+                <button disabled={banksLoading} className="min-h-[44px] bg-sg-800 text-white px-4 rounded-xl" onClick={()=>startQuickDueSession(true)}>Nauka na dziś · 15 minut</button>
+                <p className="text-sm text-secondary">Do 20 pytań. Najpierw zaległe powtórki z najczęstszymi błędami z ostatnich 20 sesji, potem losowe pytania.</p>
+              </section>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                 <button
-                  onClick={startQuickDueSession}
+                  onClick={()=>startQuickDueSession()}
                   className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer transition shrink-0 self-start sm:self-auto"
                 >
                   <Zap className="w-4 h-4 shrink-0" /> Szybka sesja 5 min (10 pytań
