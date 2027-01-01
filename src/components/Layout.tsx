@@ -7,7 +7,8 @@ import {
   GraduationCap,
   LayoutDashboard,
   ListChecks,
-  Menu,
+  Grid2X2,
+  Flame,
   Moon,
   Settings,
   ChevronDown,
@@ -207,13 +208,14 @@ export function Layout(props: LayoutProps) {
             </>
           )}
           <a className="sm-switch" href={cityPicker ? '#/' : '#/straz-piekiel'}>
+            {!cityPicker && <Flame size={16} aria-hidden="true" />}
             {cityPicker ? 'SG + Policja' : 'Straż Piekieł'}
           </a>
           <button aria-label="Zmień motyw" onClick={onToggleTheme}>
             {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
           </button>
         </header>
-        <main key={activeTab}>
+        <main key={activeTab} data-page={activeTab}>
           {cityPicker && (
             <div className="dedication">
               Informacje dla straży piekieł, z dedykacją dla Dawidka
@@ -225,6 +227,7 @@ export function Layout(props: LayoutProps) {
       {moreOpen && (
         <div className="sheet" onClick={() => setMoreOpen(false)}>
           <nav className="links" aria-label="Pozostałe sekcje">
+            <strong>Więcej opcji</strong>
             {moreItems.map((item) => link(item))}
           </nav>
         </div>
@@ -236,7 +239,7 @@ export function Layout(props: LayoutProps) {
           className={isMoreActive ? 'selected' : ''}
           onClick={() => setMoreOpen(!moreOpen)}
         >
-          {moreOpen ? <X size={20} /> : <Menu size={20} />}Więcej
+          {moreOpen ? <X size={20} /> : <Grid2X2 size={20} />}Więcej
         </button>
       </nav>
     </div>

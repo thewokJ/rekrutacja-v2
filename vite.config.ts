@@ -18,8 +18,8 @@ export default defineConfig({
         short_name: 'Rekrutacja v2',
         description:
           'Asystent przygotowań do rekrutacji do Straży Granicznej (NwOSG, MOSG, POSG) oraz Policji (KSP) — testy wiedzy, sprawność fizyczna, dokumenty, terminarz i kalendarz.',
-        theme_color: '#103C32',
-        background_color: '#103C32',
+        theme_color: '#101b23',
+        background_color: '#101b23',
         display: 'standalone',
         orientation: 'portrait-primary',
         lang: 'pl',
@@ -41,7 +41,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         runtimeCaching: [],
       },
     }),

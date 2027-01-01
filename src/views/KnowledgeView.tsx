@@ -513,8 +513,8 @@ export function KnowledgeView({
               </>
             )}
           </p>
-          <p className="text-xs text-muted mt-1">
-            Skład bazy: startowe <strong>{STARTER_COUNT}</strong> · oficjalne SG{' '}
+          <details className="text-xs text-muted mt-2"><summary className="cursor-pointer">Źródła pytań</summary>
+            Pytania startowe <strong>{STARTER_COUNT}</strong> · oficjalne SG{' '}
             <strong>{OFFICIAL_SG_COUNT}</strong>
             {OFFICIAL_SG_RAW_COUNT > OFFICIAL_SG_COUNT
               ? ` (z ${OFFICIAL_SG_RAW_COUNT} po usunięciu duplikatów)`
@@ -525,7 +525,7 @@ export function KnowledgeView({
                 {' '}· własne <strong>{state.customQuestions.length}</strong>
               </>
             )}
-          </p>
+          </details>
         </div>
 
         <div className="sections">

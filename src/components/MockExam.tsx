@@ -28,7 +28,7 @@ export function MockExam({
   const [show, open] = useState(false);
   if (!session)
     return tab === 'knowledge' ? (
-      <details className="card p-4 pay space-y-3">
+      <details className="mock-entry card pay space-y-3">
         <summary>Egzamin próbny · trzy etapy</summary>
         <p>
           Rozwiąż pełny test wybranej formacji, zapisz nowy wynik sprawności i

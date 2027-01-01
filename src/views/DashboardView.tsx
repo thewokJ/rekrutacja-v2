@@ -1,6 +1,5 @@
-import { Frontier } from '../components/Frontier';
 import {
-  AlertTriangle,
+  ShieldCheck, ChevronRight, AlertTriangle,
   ArrowRight,
   BookOpen,
   CalendarClock,
@@ -121,16 +120,15 @@ export function DashboardView({
   return (
     <div className="home space-y-5">
       <div className="intro">
-        <h1>Dzisiaj</h1>
+        <div className="today"><h1>Dzisiaj</h1><time dateTime={todayIso}>{new Date().toLocaleDateString('pl-PL', {weekday:'long',day:'numeric', month:'long'})}</time></div>
         <span>
           <Flame size={18} />
           {streak.current} {streak.current === 1 ? 'dzień' : 'dni'} z rzędu
         </span>
       </div>
-      <section className="hero">
-        <Frontier />
+      <section className="hero patrol">
         <div className="goal">
-          <small>{police ? 'Policja · KSP' : 'Straż Graniczna · ' + primarySg.code}</small>
+          <small><ShieldCheck size={17} />{police ? 'Policja · KSP' : 'Straż Graniczna · ' + primarySg.code}</small>
           <div className="count">
             {left < 0 ? (
               'Po terminie'
@@ -177,11 +175,6 @@ export function DashboardView({
               </span>
             </button>
           ))}
-          {!due.length && (
-            <p className="text-sm text-secondary mb-2">
-              Masz wolny dzień w kalendarzu. Wybierz aktywność.
-            </p>
-          )}
           <button className="task" onClick={onStartQuickSession}>
             <i>
               <Zap />
@@ -189,7 +182,7 @@ export function DashboardView({
             <span>
               Szybka powtórka<small>10 pytań · 5 minut</small>
             </span>
-            <ArrowRight />
+            <ChevronRight />
           </button>
           <button className="task" onClick={() => onNavigate('knowledge')}>
             <i className="blue">
@@ -198,7 +191,7 @@ export function DashboardView({
             <span>
               Test wiedzy<small>Symulacja egzaminu</small>
             </span>
-            <ArrowRight />
+            <ChevronRight />
           </button>
           <button className="task" onClick={onTrain}>
             <i className="orange">
@@ -207,7 +200,7 @@ export function DashboardView({
             <span>
               Trening sprawnościowy<small>Plan treningowy</small>
             </span>
-            <ArrowRight />
+            <ChevronRight />
           </button>
         </section>
         <section className="card panel">
@@ -216,7 +209,7 @@ export function DashboardView({
             <span className="text-xs text-muted">Ostatnie 7 dni</span>
           </div>
           <strong className="text-3xl">{week.reduce((s, d) => s + d.value, 0)}</strong>{' '}
-          <span className="text-sm text-secondary">· liczba pytań</span>
+          <span className="text-sm text-secondary">udzielonych odpowiedzi</span>
           <div className="chart">
             {week.map((d) => (
               <div key={d.key} title={d.key + ' · ' + d.value}>
