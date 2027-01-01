@@ -187,6 +187,7 @@ export interface Benefits {
   extras?: Extra[];
 }
 export interface SalaryFormState {
+  career?: import('../lib/career').Career;
   comparison?: {
     county: string;
     young: boolean;

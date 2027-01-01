@@ -1,5 +1,7 @@
 # Rekrutacja SG / Policja 2027 · v2
 
+[Lista funkcji i stan wdrożenia](ROADMAP.md)
+
 Mobilny planer przygotowań na podstawie [oryginalnej aplikacji](https://github.com/thewokJ/rekrutacja-sg-policja-2027). Widok **Dzisiaj** łączy kalendarz, zaległości, skróty do nauki i treningu oraz aktywność z 7 dni.
 
 ## Przenoszenie postępów

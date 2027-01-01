@@ -1,3 +1,4 @@
+import { CareerView } from './CareerView';
 import {
   comparisonSettings,
   comparisonForm,
@@ -717,7 +718,7 @@ export function SalaryView({
   form: SalaryFormState;
   onChange: (f: SalaryFormState) => void;
 }) {
-  const [tab, setTab] = useState<Force | Agency | 'compare'>('sg');
+  const [tab, setTab] = useState<Force | Agency | 'compare' | 'career'>('sg');
   const [left, setLeft] = useState<Force | Agency>('sg');
   const [right, setRight] = useState<Force | Agency>('pol');
   const agencies = ['sg', 'pol', 'sop'] as const;
@@ -730,6 +731,7 @@ export function SalaryView({
     pol: 'Policja',
     sop: 'SOP',
     compare: 'Porównanie',
+    career: 'Kariera',
   };
   const shared = comparisonSettings(form);
   function updateShared(data: Partial<Comparison>) {
@@ -844,13 +846,15 @@ export function SalaryView({
         <h1 className="text-2xl font-bold mt-1">Kalkulator wynagrodzeń</h1>
       </header>
       <div className="sections">
-        {([...agencies, 'compare'] as const).map((t) => (
+        {([...agencies, 'compare', 'career'] as const).map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
             {names[t]}
           </button>
         ))}
       </div>
-      {tab === 'sop' ? (
+      {tab === 'career' ? (
+        <CareerView form={form} onChange={onChange} />
+      ) : tab === 'sop' ? (
         <AgencyPanel
           key={tab}
           agency={tab}

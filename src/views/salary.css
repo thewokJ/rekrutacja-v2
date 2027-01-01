@@ -260,3 +260,44 @@
     gap: 0.35rem;
   }
 }
+.career .career-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 0.6rem;
+  margin-top: 0.65rem;
+}
+.career-values b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.career-legend {
+  display: flex;
+  justify-content: center;
+  gap: 1.1rem;
+}
+.career-legend i {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  margin-right: 0.35rem;
+}
+.pay .career input[type='range'] {
+  padding: 0;
+  accent-color: var(--accent);
+}
+.career .sections button {
+  padding: 9px 11px;
+  min-height: 42px;
+}
+.career .pay-row {
+  border-bottom: 1px solid var(--surface-border);
+}
+.career details summary:after {
+  content: '+';
+  color: var(--accent);
+}
+.career details[open] summary:after {
+  content: '−';
+}
