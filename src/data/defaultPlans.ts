@@ -278,7 +278,7 @@ export function createDefaultState(): AppState {
       primarySgUnit: 'nwosg',
       backupSgUnits: ['mosg', 'posg'],
       policeUnit: 'KSP (Warszawa)',
-      theme: 'light',
+      theme: 'dark',
     },
     sgInputs: {
       pompki: '',
