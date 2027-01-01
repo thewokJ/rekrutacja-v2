@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, type ReactElement } from 'react';
 import {
   BookOpen,
   Calendar,
@@ -17,50 +17,93 @@ import {
 } from 'lucide-react';
 import type { Formation, NavTab, TargetPlan, ThemeMode } from '../types/app';
 
-interface LayoutProps {
+type LayoutProps = {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
-  formation: Formation;
-  onFormationChange: (f: Formation) => void;
-  targetPlan: TargetPlan;
-  onTargetPlanChange: (p: TargetPlan) => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
   children: ReactNode;
-}
+} & (
+  | { cityPicker: ReactElement }
+  | {
+      cityPicker?: undefined;
+      formation: Formation;
+      onFormationChange: (f: Formation) => void;
+      targetPlan: TargetPlan;
+      onTargetPlanChange: (p: TargetPlan) => void;
+    }
+);
 
-const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof LayoutDashboard }[] =
-  [
-    { id: 'dashboard', label: 'Dzisiaj', shortLabel: 'Dzisiaj', icon: LayoutDashboard },
-    { id: 'knowledge', label: 'Nauka', shortLabel: 'Nauka', icon: BookOpen },
-    { id: 'fitness', label: 'Trening', shortLabel: 'Trening', icon: Dumbbell },
-    { id: 'guides', label: 'Porady i dokumenty', shortLabel: 'Porady', icon: Compass },
-    { id: 'studies', label: 'Studia', shortLabel: 'Studia', icon: GraduationCap },
-    { id: 'salary', label: 'Zarobki', shortLabel: 'Zarobki', icon: Wallet },
-    { id: 'timeline', label: 'Terminarz', shortLabel: 'Terminarz', icon: ListChecks },
-    { id: 'calendar', label: 'Kalendarz', shortLabel: 'Kalendarz', icon: Calendar },
-    { id: 'settings', label: 'Ustawienia', shortLabel: 'Ustawienia', icon: Settings },
-  ];
+const NAV_ITEMS: {
+  id: NavTab;
+  label: string;
+  shortLabel: string;
+  icon: typeof LayoutDashboard;
+}[] = [
+  {
+    id: 'dashboard',
+    label: 'Dzisiaj',
+    shortLabel: 'Dzisiaj',
+    icon: LayoutDashboard,
+  },
+  { id: 'knowledge', label: 'Nauka', shortLabel: 'Nauka', icon: BookOpen },
+  { id: 'fitness', label: 'Trening', shortLabel: 'Trening', icon: Dumbbell },
+  {
+    id: 'guides',
+    label: 'Porady i dokumenty',
+    shortLabel: 'Porady',
+    icon: Compass,
+  },
+  { id: 'studies', label: 'Studia', shortLabel: 'Studia', icon: GraduationCap },
+  { id: 'salary', label: 'Zarobki', shortLabel: 'Zarobki', icon: Wallet },
+  {
+    id: 'timeline',
+    label: 'Terminarz',
+    shortLabel: 'Terminarz',
+    icon: ListChecks,
+  },
+  {
+    id: 'calendar',
+    label: 'Kalendarz',
+    shortLabel: 'Kalendarz',
+    icon: Calendar,
+  },
+  {
+    id: 'settings',
+    label: 'Ustawienia',
+    shortLabel: 'Ustawienia',
+    icon: Settings,
+  },
+];
 
-const MOBILE_PRIMARY_TABS: NavTab[] = ['dashboard', 'knowledge', 'fitness', 'calendar'];
-const MOBILE_MORE_TABS: NavTab[] = ['guides', 'studies', 'salary', 'timeline', 'settings'];
+const MOBILE_PRIMARY_TABS: NavTab[] = [
+  'dashboard',
+  'knowledge',
+  'fitness',
+  'calendar',
+];
+const MOBILE_MORE_TABS: NavTab[] = [
+  'guides',
+  'studies',
+  'salary',
+  'timeline',
+  'settings',
+];
 
-export function Layout({
-  activeTab,
-  onTabChange,
-  formation,
-  onFormationChange,
-  targetPlan,
-  onTargetPlanChange,
-  theme,
-  onToggleTheme,
-  children,
-}: LayoutProps) {
+export function Layout(props: LayoutProps) {
+  const { activeTab, onTabChange, theme, onToggleTheme, cityPicker, children } =
+    props;
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const primaryItems = NAV_ITEMS.filter((item) => MOBILE_PRIMARY_TABS.includes(item.id));
-  const moreItems = NAV_ITEMS.filter((item) => MOBILE_MORE_TABS.includes(item.id));
-  const isMoreActive = moreOpen || MOBILE_MORE_TABS.includes(activeTab);
+  const primary: NavTab[] = cityPicker
+    ? ['dashboard', 'knowledge', 'fitness', 'salary']
+    : MOBILE_PRIMARY_TABS;
+  const more: NavTab[] = cityPicker
+    ? ['guides', 'studies', 'settings']
+    : MOBILE_MORE_TABS;
+  const primaryItems = NAV_ITEMS.filter((item) => primary.includes(item.id));
+  const moreItems = NAV_ITEMS.filter((item) => more.includes(item.id));
+  const isMoreActive = moreOpen || more.includes(activeTab);
 
   useEffect(() => {
     setMoreOpen(false);
@@ -104,7 +147,8 @@ export function Layout({
         <nav className="links">
           <small>Przygotowania</small>
           {primaryItems.map((item) => link(item))}
-          {link(NAV_ITEMS.find((item) => item.id === 'timeline')!)}
+          {!cityPicker &&
+            link(NAV_ITEMS.find((item) => item.id === 'timeline')!)}
           <small>Informacje</small>
           {moreItems
             .filter((item) => !['timeline', 'settings'].includes(item.id))
@@ -124,36 +168,56 @@ export function Layout({
               year: 'numeric',
             })}
           </span>
-          <label>
-            <select
-              aria-label="Formacja"
-              value={formation}
-              onChange={(e) => onFormationChange(e.target.value as Formation)}
-            >
-              <option value="both">SG + Policja</option>
-              <option value="sg">Straż Graniczna</option>
-              <option value="policja">Policja</option>
-            </select>
-            <ChevronDown size={15} />
-          </label>
-          {formation !== 'policja' && (
-            <label className="plan">
-              <select
-                aria-label="Plan SG"
-                value={targetPlan}
-                onChange={(e) => onTargetPlanChange(e.target.value as TargetPlan)}
-              >
-                <option value="2027-03-08">Plan A</option>
-                <option value="2027-06-28">Plan B</option>
-              </select>
-              <ChevronDown size={15} />
-            </label>
+          {props.cityPicker ? (
+            props.cityPicker
+          ) : (
+            <>
+              <label>
+                <select
+                  aria-label="Formacja"
+                  value={props.formation}
+                  onChange={(e) =>
+                    props.onFormationChange(e.target.value as Formation)
+                  }
+                >
+                  <option value="both">SG + Policja</option>
+                  <option value="sg">Straż Graniczna</option>
+                  <option value="policja">Policja</option>
+                </select>
+                <ChevronDown size={15} />
+              </label>
+              {props.formation !== 'policja' && (
+                <label className="plan">
+                  <select
+                    aria-label="Plan SG"
+                    value={props.targetPlan}
+                    onChange={(e) =>
+                      props.onTargetPlanChange(e.target.value as TargetPlan)
+                    }
+                  >
+                    <option value="2027-03-08">Plan A</option>
+                    <option value="2027-06-28">Plan B</option>
+                  </select>
+                  <ChevronDown size={15} />
+                </label>
+              )}
+            </>
           )}
+          <a className="sm-switch" href={cityPicker ? '#/' : '#/straz-piekiel'}>
+            {cityPicker ? 'SG + Policja' : 'Straż Piekieł'}
+          </a>
           <button aria-label="Zmień motyw" onClick={onToggleTheme}>
             {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
           </button>
         </header>
-        <main key={activeTab}>{children}</main>
+        <main key={activeTab}>
+          {cityPicker && (
+            <div className="dedication">
+              Informacje dla straży piekieł, z dedykacją dla Dawidka
+            </div>
+          )}
+          {children}
+        </main>
       </div>
       {moreOpen && (
         <div className="sheet" onClick={() => setMoreOpen(false)}>

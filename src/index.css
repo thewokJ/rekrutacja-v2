@@ -328,7 +328,7 @@ main .font-mono {
   font-family: inherit;
   font-variant-numeric: tabular-nums;
 }
-main > div:not(.home) > div:first-child:has(h1) {
+main > div:not(.home,.municipal) > div:first-child:has(h1) {
   border-left: 4px solid #37a679;
   padding-left: 16px;
 }
@@ -742,3 +742,24 @@ main > div:not(.home) > div:first-child:has(.sections) {
     background: linear-gradient(90deg, #0c4036 0%, #0c4036cf 32%, transparent 69%);
   }
 }
+
+.sm-switch,.dedication {
+  border-radius: 11px;
+  color: #a43712;
+  background: #fff1e5;
+  border: 1px solid #eead83;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 10px 12px;
+}
+.dark .sm-switch,.dark .dedication {color:#ffb986;background:#36261e;border-color:#69412d}
+.sm-switch{white-space:nowrap;display:flex;align-items:center;height:40px}
+.sm-switch:hover{filter:brightness(1.12)}
+.dedication{margin-bottom:18px;text-align:center}
+@media(max-width:520px){
+ .toolbar .brand span{display:none}
+ .toolbar .sm-switch{padding:7px;font-size:12px}
+ .toolbar label:not(.plan){min-width:0}
+ .toolbar select{width:100%;text-overflow:ellipsis}
+}
+@media(max-width:359px){.toolbar .brand{display:none}.toolbar label:not(.plan){margin-right:auto}}

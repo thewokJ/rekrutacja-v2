@@ -1,0 +1,119 @@
+.municipal {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.municipal h1 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+.municipal h2 {
+  font-size: 1.06rem;
+  font-weight: 700;
+}
+.municipal .panel > * + * {
+  margin-top: 0.8rem;
+}
+.municipal a,
+.municipal .check-day {
+  color: var(--accent);
+  font-weight: 650;
+}
+.municipal .check-day {
+  padding: 10px 12px 10px 0;
+}
+.municipal small {
+  color: var(--text-secondary);
+}
+.municipal .goal small {
+  color: #bcf3cb;
+}
+.municipal label {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 550;
+  min-width: 0;
+}
+.municipal label.doc {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+.municipal input:not([type='checkbox']),
+.municipal select,
+.municipal .choice,
+.municipal .minor,
+.municipal .go {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--surface-border);
+  border-radius: 11px;
+  background: var(--surface-muted);
+  padding: 0.7rem;
+  min-height: 44px;
+  font-size: 1rem;
+  margin-top: 0.35rem;
+  text-align: left;
+  color: inherit;
+}
+.municipal .minor,
+.municipal .go {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  font-weight: 650;
+  font-size: 0.88rem;
+  margin-top: 0.9rem;
+}
+.municipal .go {
+  color: #10372a;
+  background: #95e6ba;
+}
+.municipal input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  vertical-align: middle;
+  accent-color: #178357;
+  flex-shrink: 0;
+}
+.municipal summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.municipal button:disabled {
+  opacity: 0.6;
+}
+.municipal .choice:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.municipal .pay-total p {
+  color: white;
+}
+.municipal .line {
+  flex-wrap: wrap;
+}
+.municipal .pay-total {
+  overflow-wrap: normal;
+}
+.municipal .skyline {
+  height: 100%;
+  width: 100%;
+  mask-image: linear-gradient(to right, transparent 15%, black 78%);
+}
+.municipal .goal p {
+  font-size: 0.86rem;
+  text-shadow: 0 1px 5px #0a362e;
+}
+.municipal .goal .count {
+  text-shadow: 0 1px 5px #0a362e;
+}
+@media (max-width: 640px) {
+  .municipal .skyline {
+    width: 125%;
+    right: -10%;
+  }
+  .municipal .goal p {
+    max-width: 62%;
+  }
+}

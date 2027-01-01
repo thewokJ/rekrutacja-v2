@@ -10,7 +10,10 @@ import {
   syncMilestonesToEvents,
   todayIsoDate,
 } from './lib/scheduleGenerator';
-import { recordStudyActivity, updateFlashcardSrs } from './lib/spacedRepetition';
+import {
+  recordStudyActivity,
+  updateFlashcardSrs,
+} from './lib/spacedRepetition';
 import { loadState, saveState } from './lib/storage';
 import type {
   AppState,
@@ -27,7 +30,10 @@ import type {
   SgTrialInputs,
 } from './types/app';
 import { DashboardView } from './views/DashboardView';
-import { buildStudyCalendarEvents, type StudyProgram } from './data/studiesData';
+import {
+  buildStudyCalendarEvents,
+  type StudyProgram,
+} from './data/studiesData';
 import { DEFAULT_SALARY_FORM, type SalaryFormState } from './data/salaryTables';
 
 const KnowledgeView = lazy(async () => ({
@@ -48,11 +54,23 @@ const TimelineView = lazy(async () => ({
 const SettingsView = lazy(async () => ({
   default: (await import('./views/SettingsView')).SettingsView,
 }));
-const SalaryView = lazy(async () => ({ default: (await import('./views/SalaryView')).SalaryView }));
+const SalaryView = lazy(async () => ({
+  default: (await import('./views/SalaryView')).SalaryView,
+}));
 const StudiesView = lazy(async () => ({
   default: (await import('./views/StudiesView')).StudiesView,
 }));
+const Municipal = lazy(() => import('./municipal/Municipal'));
 export function App() {
+  const [municipal, setMunicipal] = useState(
+    () => location.hash === '#/straz-piekiel',
+  );
+  useEffect(() => {
+    const route = () => setMunicipal(location.hash === '#/straz-piekiel');
+    window.addEventListener('hashchange', route);
+    return () => window.removeEventListener('hashchange', route);
+  }, []);
+
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [training, setTraining] = useState(false);
   useEffect(() => {
@@ -60,8 +78,12 @@ export function App() {
     if (activeTab !== 'fitness') setTraining(false);
   }, [activeTab]);
   const [quickSessionToken, setQuickSessionToken] = useState(0);
-  const [state, setState] = useState<AppState>(() => loadState(createDefaultState()));
-  const [previousMilestones, setPreviousMilestones] = useState<MilestoneItem[] | null>(null);
+  const [state, setState] = useState<AppState>(() =>
+    loadState(createDefaultState()),
+  );
+  const [previousMilestones, setPreviousMilestones] = useState<
+    MilestoneItem[] | null
+  >(null);
   const [rescheduleNotice, setRescheduleNotice] = useState<{
     changedCount: number;
     suggestPlanB: boolean;
@@ -70,7 +92,7 @@ export function App() {
 
   // Automatically reschedule overdue unfinished non-recruitment milestones on open
   useEffect(() => {
-    if (didAutoRescheduleRef.current) return;
+    if (municipal || didAutoRescheduleRef.current) return;
     didAutoRescheduleRef.current = true;
     const result = rescheduleOverdueMilestones(state.milestones);
     if (result.changedCount === 0) return;
@@ -82,10 +104,13 @@ export function App() {
     setState((prev) => ({
       ...prev,
       milestones: result.milestones,
-      calendarEvents: syncMilestonesToEvents(result.milestones, prev.calendarEvents),
+      calendarEvents: syncMilestonesToEvents(
+        result.milestones,
+        prev.calendarEvents,
+      ),
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [municipal]);
 
   useEffect(() => {
     saveState(state);
@@ -105,7 +130,9 @@ export function App() {
 
   const toggleMilestone = (id: string) =>
     setState((prev) => {
-      const milestones = prev.milestones.map((m) => (m.id === id ? { ...m, done: !m.done } : m));
+      const milestones = prev.milestones.map((m) =>
+        m.id === id ? { ...m, done: !m.done } : m,
+      );
       return {
         ...prev,
         milestones,
@@ -135,7 +162,9 @@ export function App() {
 
   const updateMilestoneDate = (id: string, date: string) =>
     setState((prev) => {
-      const milestones = prev.milestones.map((m) => (m.id === id ? { ...m, date } : m));
+      const milestones = prev.milestones.map((m) =>
+        m.id === id ? { ...m, date } : m,
+      );
       return {
         ...prev,
         milestones,
@@ -145,7 +174,11 @@ export function App() {
 
   const shiftToPlanB = () =>
     setState((prev) => {
-      const milestones = shiftUnfinishedPlanAToPlanB(prev.milestones, '2027-03-08', '2027-06-28');
+      const milestones = shiftUnfinishedPlanAToPlanB(
+        prev.milestones,
+        '2027-03-08',
+        '2027-06-28',
+      );
       return {
         ...prev,
         profile: { ...prev.profile, targetPlan: '2027-06-28' },
@@ -167,7 +200,10 @@ export function App() {
   };
 
   const addEvent = (ev: CalendarEvent) =>
-    setState((prev) => ({ ...prev, calendarEvents: [...prev.calendarEvents, ev] }));
+    setState((prev) => ({
+      ...prev,
+      calendarEvents: [...prev.calendarEvents, ev],
+    }));
 
   const toggleEvent = (id: string) =>
     setState((prev) => {
@@ -179,12 +215,17 @@ export function App() {
         return {
           ...prev,
           milestones,
-          calendarEvents: syncMilestonesToEvents(milestones, prev.calendarEvents),
+          calendarEvents: syncMilestonesToEvents(
+            milestones,
+            prev.calendarEvents,
+          ),
         };
       }
       return {
         ...prev,
-        calendarEvents: prev.calendarEvents.map((e) => (e.id === id ? { ...e, done: !e.done } : e)),
+        calendarEvents: prev.calendarEvents.map((e) =>
+          e.id === id ? { ...e, done: !e.done } : e,
+        ),
       };
     });
 
@@ -198,13 +239,21 @@ export function App() {
     setState((prev) => ({
       ...prev,
       quizAttempts: [...prev.quizAttempts, attempt],
-      studyLog: recordStudyActivity(prev.studyLog, attempt.total, todayIsoDate()),
+      studyLog: recordStudyActivity(
+        prev.studyLog,
+        attempt.total,
+        todayIsoDate(),
+      ),
     }));
 
   const updateFlashcard = (questionId: string, known: boolean) =>
     setState((prev) => {
       const today = todayIsoDate();
-      const updated = updateFlashcardSrs(prev.flashcards[questionId], known, today);
+      const updated = updateFlashcardSrs(
+        prev.flashcards[questionId],
+        known,
+        today,
+      );
       return {
         ...prev,
         flashcards: {
@@ -221,7 +270,10 @@ export function App() {
   };
 
   const addCustomQuestion = (q: QuizQuestion) =>
-    setState((prev) => ({ ...prev, customQuestions: [...prev.customQuestions, q] }));
+    setState((prev) => ({
+      ...prev,
+      customQuestions: [...prev.customQuestions, q],
+    }));
 
   const deleteCustomQuestion = (id: string) =>
     setState((prev) => ({
@@ -230,34 +282,55 @@ export function App() {
     }));
 
   const importQuestions = (qs: QuizQuestion[]) =>
-    setState((prev) => ({ ...prev, customQuestions: [...prev.customQuestions, ...qs] }));
+    setState((prev) => ({
+      ...prev,
+      customQuestions: [...prev.customQuestions, ...qs],
+    }));
 
-  const updateSgInputs = (sgInputs: SgTrialInputs) => setState((prev) => ({ ...prev, sgInputs }));
+  const updateSgInputs = (sgInputs: SgTrialInputs) =>
+    setState((prev) => ({ ...prev, sgInputs }));
   const updatePolInputs = (polInputs: PolicjaTrialInputs) =>
     setState((prev) => ({ ...prev, polInputs }));
 
   const addFitnessLog = (entry: FitnessLogEntry) =>
-    setState((prev) => ({ ...prev, fitnessLogs: [...prev.fitnessLogs, entry] }));
+    setState((prev) => ({
+      ...prev,
+      fitnessLogs: [...prev.fitnessLogs, entry],
+    }));
 
   const deleteFitnessLog = (id: string) =>
-    setState((prev) => ({ ...prev, fitnessLogs: prev.fitnessLogs.filter((l) => l.id !== id) }));
+    setState((prev) => ({
+      ...prev,
+      fitnessLogs: prev.fitnessLogs.filter((l) => l.id !== id),
+    }));
 
   const updateDocument = (id: string, patch: Partial<DocumentItem>) =>
     setState((prev) => ({
       ...prev,
-      documents: prev.documents.map((d) => (d.id === id ? { ...d, ...patch } : d)),
+      documents: prev.documents.map((d) =>
+        d.id === id ? { ...d, ...patch } : d,
+      ),
     }));
 
   const addDocument = (doc: DocumentItem) =>
     setState((prev) => ({ ...prev, documents: [...prev.documents, doc] }));
 
   const deleteDocument = (id: string) =>
-    setState((prev) => ({ ...prev, documents: prev.documents.filter((d) => d.id !== id) }));
+    setState((prev) => ({
+      ...prev,
+      documents: prev.documents.filter((d) => d.id !== id),
+    }));
 
   const updateInterviewNote = (id: string, note: string) =>
-    setState((prev) => ({ ...prev, interviewNotes: { ...prev.interviewNotes, [id]: note } }));
+    setState((prev) => ({
+      ...prev,
+      interviewNotes: { ...prev.interviewNotes, [id]: note },
+    }));
 
-  const updateInterviewRating = (id: string, rating: 'confident' | 'practice') =>
+  const updateInterviewRating = (
+    id: string,
+    rating: 'confident' | 'practice',
+  ) =>
     setState((prev) => ({
       ...prev,
       interviewRatings: { ...(prev.interviewRatings ?? {}), [id]: rating },
@@ -280,7 +353,8 @@ export function App() {
     if (res.addedCount > 0) {
       setState((prev) => ({
         ...prev,
-        calendarEvents: buildStudyCalendarEvents(program, prev.calendarEvents).events,
+        calendarEvents: buildStudyCalendarEvents(program, prev.calendarEvents)
+          .events,
       }));
     }
     return res.addedCount;
@@ -290,12 +364,18 @@ export function App() {
     setState((prev) => ({ ...prev, rankingProfile }));
 
   const updateMedicalCertDate = (medicalCertDate: string) =>
-    setState((prev) => ({ ...prev, medicalCertDate: medicalCertDate || undefined }));
+    setState((prev) => ({
+      ...prev,
+      medicalCertDate: medicalCertDate || undefined,
+    }));
 
   const toggleAboItem = (id: string) =>
     setState((prev) => ({
       ...prev,
-      aboChecked: { ...(prev.aboChecked ?? {}), [id]: !(prev.aboChecked?.[id] ?? false) },
+      aboChecked: {
+        ...(prev.aboChecked ?? {}),
+        [id]: !(prev.aboChecked?.[id] ?? false),
+      },
     }));
 
   const toggleExamBagItem = (id: string) =>
@@ -308,7 +388,11 @@ export function App() {
     }));
 
   const generateWeeklyPlan = (weekStartMondayIso: string): number => {
-    const sgScore = scoreSgFitness(state.sgInputs, state.profile.gender, state.profile.ageGroup);
+    const sgScore = scoreSgFitness(
+      state.sgInputs,
+      state.profile.gender,
+      state.profile.ageGroup,
+    );
     const trialIds = Object.keys(sgScore.trials) as SgTrialId[];
     let weakestLabel: string | undefined;
     let lowestGrade = Infinity;
@@ -338,17 +422,34 @@ export function App() {
     return Math.max(0, added);
   };
 
+  if (municipal)
+    return (
+      <Suspense fallback={<p role="status">Ładowanie…</p>}>
+        <Municipal
+          theme={state.profile.theme}
+          toggle={() =>
+            updateProfile({
+              theme: state.profile.theme === 'light' ? 'dark' : 'light',
+            })
+          }
+        />
+      </Suspense>
+    );
   return (
     <Layout
       activeTab={activeTab}
       onTabChange={setActiveTab}
       formation={state.profile.activeFormation}
-      onFormationChange={(activeFormation) => updateProfile({ activeFormation })}
+      onFormationChange={(activeFormation) =>
+        updateProfile({ activeFormation })
+      }
       targetPlan={state.profile.targetPlan}
       onTargetPlanChange={(targetPlan) => updateProfile({ targetPlan })}
       theme={state.profile.theme}
       onToggleTheme={() =>
-        updateProfile({ theme: state.profile.theme === 'light' ? 'dark' : 'light' })
+        updateProfile({
+          theme: state.profile.theme === 'light' ? 'dark' : 'light',
+        })
       }
     >
       <Suspense fallback={<p role="status">Ładowanie…</p>}>
@@ -413,7 +514,10 @@ export function App() {
           />
         )}
         {activeTab === 'salary' && (
-          <SalaryView form={state.salaryForm ?? DEFAULT_SALARY_FORM} onChange={updateSalaryForm} />
+          <SalaryView
+            form={state.salaryForm ?? DEFAULT_SALARY_FORM}
+            onChange={updateSalaryForm}
+          />
         )}
         {activeTab === 'timeline' && (
           <TimelineView
