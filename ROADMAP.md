@@ -25,24 +25,24 @@ Każdy punkt obejmuje widok mobilny, sprawdzenie obliczeń lub działania oraz p
 
 ## Sprawność
 
-16. [ ] Plan treningowy dostosowywany do wyników.
-17. [ ] Prognoza osiągnięcia norm.
-18. [ ] Kalkulator tempa biegu.
-19. [ ] Dziennik wagi i pomiarów.
-20. [ ] Pełny egzamin sprawnościowy ze stoperem.
-21. [ ] Rekordy osobiste i osiągnięcia sportowe.
+16. [x] Plan treningowy dostosowywany do wyników.
+17. [x] Prognoza osiągnięcia norm.
+18. [x] Kalkulator tempa biegu.
+19. [x] Dziennik wagi i pomiarów.
+20. [x] Pełny egzamin sprawnościowy ze stoperem.
+21. [x] Rekordy osobiste i osiągnięcia sportowe.
 
 ## Służba
 
-22. [ ] Mapa jednostek i placówek.
-23. [ ] Porównanie zmian, urlopów i nadgodzin.
-24. [ ] Specjalizacje i ścieżki rozwoju.
-25. [ ] Komisja lekarska i badania.
-26. [ ] Grafik służby 12/24/12/48.
+22. [x] Mapa jednostek i placówek.
+23. [x] Porównanie zmian, urlopów i nadgodzin.
+24. [x] Specjalizacje i ścieżki rozwoju.
+25. [x] Komisja lekarska i badania.
+26. [x] Grafik służby 12/24/12/48.
 
 ## Aplikacja
 
-27. [ ] Powiadomienia o terminach, nauce i treningach.
+27. [x] Powiadomienia o terminach, nauce i treningach.
 28. [ ] Poziomy, odznaki i serie aktywności.
 29. [ ] Dobrowolna synchronizacja postępów między urządzeniami.
 30. [ ] Eksport raportu przygotowań do PDF.

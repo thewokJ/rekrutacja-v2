@@ -1,3 +1,4 @@
+import { ServiceGuide } from '../components/ServiceGuide';
 import { useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -40,7 +41,7 @@ interface GuidesAndDocsViewProps {
   onToggleExamBagItem: (id: string) => void;
 }
 
-type GuideTab = 'docs' | 'units' | 'stages' | 'interview' | 'ranking' | 'ranks' | 'examday' | 'compare';
+type GuideTab = 'service' | 'docs' | 'units' | 'stages' | 'interview' | 'ranking' | 'ranks' | 'examday' | 'compare';
 
 const GROUP_LABELS: Record<DocumentItem['group'], string> = {
   zlozenie: 'Do złożenia',
@@ -133,6 +134,7 @@ export function GuidesAndDocsView({
             [
               { id: 'docs', label: 'Dokumenty' },
               { id: 'units', label: 'Jednostki' },
+              {id:'service',label:'Służba i grafik'},
               { id: 'stages', label: 'Etapy i porady' },
               { id: 'interview', label: 'Rozmowa' },
               { id: 'ranking', label: 'Ranking' },
@@ -516,6 +518,7 @@ export function GuidesAndDocsView({
       )}
 
       {/* STOPNIE */}
+      {tab === 'service' && <ServiceGuide/>}
       {tab === 'ranks' && <RanksView />}
 
       {/* DZIEŃ EGZAMINU & ABO */}

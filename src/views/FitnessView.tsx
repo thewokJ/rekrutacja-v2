@@ -1,3 +1,4 @@
+import { TrainingTools } from '../components/TrainingTools';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -45,6 +46,7 @@ import type {
 } from '../types/app';
 
 interface FitnessViewProps {
+  onMeasurements: (entries:AppState['measurements'])=>void;
   initialTab?: FitnessTab;
   state: AppState;
   onUpdateSgInputs: (inputs: SgTrialInputs) => void;
@@ -54,7 +56,7 @@ interface FitnessViewProps {
   onDeleteLog: (id: string) => void;
 }
 
-type FitnessTab = 'calc' | 'timer' | 'plan' | 'history';
+type FitnessTab = 'tools' | 'calc' | 'timer' | 'plan' | 'history';
 
 export function FitnessView({
   initialTab='calc',
@@ -64,6 +66,7 @@ export function FitnessView({
   onUpdateProfile,
   onAddLog,
   onDeleteLog,
+  onMeasurements,
 }: FitnessViewProps) {
   const [subTab, setSubTab] = useState<FitnessTab>(initialTab);
   const [calcFormation, setCalcFormation] = useState<SingleFormation>(
@@ -204,6 +207,7 @@ export function FitnessView({
               { id: 'timer', label: 'Stoper / Timer' },
               { id: 'plan', label: 'Plan i technika' },
               { id: 'history', label: 'Dziennik' },
+              {id:'tools',label:'Egzamin i postępy'},
             ] as { id: FitnessTab; label: string }[]
           ).map((t) => (
             <button
@@ -222,6 +226,7 @@ export function FitnessView({
         </div>
       </div>
 
+      {subTab === 'tools' && <TrainingTools state={state} formation={calcFormation} choose={setCalcFormation} save={onMeasurements} log={()=>handleSaveLog(calcFormation)} update={(key,value)=>calcFormation==='sg'?onUpdateSgInputs({...state.sgInputs,[key]:value}):onUpdatePolInputs({...state.polInputs,[key]:value})}/>}
       {/* KALKULATOR */}
       {subTab === 'calc' && (
         <div className="space-y-5">

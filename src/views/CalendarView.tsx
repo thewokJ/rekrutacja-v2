@@ -216,7 +216,7 @@ export function CalendarView({
             onClick={() => downloadIcsFile(state.calendarEvents)}
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-sg-800 hover:bg-sg-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 shrink-0" /> Eksport .ics
+            <Download className="w-3.5 h-3.5 shrink-0" /> Eksport .ics z przypomnieniami
           </button>
         </div>
       </div>

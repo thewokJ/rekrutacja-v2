@@ -214,6 +214,7 @@ export interface AppState {
   sgInputs: SgTrialInputs;
   polInputs: PolicjaTrialInputs;
   fitnessLogs: FitnessLogEntry[];
+  measurements?: {date:string;kg:number;cm:number}[];
   customQuestions: QuizQuestion[];
   quizAttempts: QuizAttempt[];
   flashcards: Record<string, FlashcardStatus>;

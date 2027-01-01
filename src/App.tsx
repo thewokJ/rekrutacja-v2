@@ -492,6 +492,7 @@ export function App() {
             onUpdatePolInputs={updatePolInputs}
             onUpdateProfile={updateProfile}
             onAddLog={addFitnessLog}
+            onMeasurements={measurements=>setState(prev=>({...prev,measurements}))}
             onDeleteLog={deleteFitnessLog}
           />
         )}

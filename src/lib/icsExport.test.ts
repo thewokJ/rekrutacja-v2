@@ -34,3 +34,9 @@ describe('icsExport', () => {
     expect(ics).toContain('END:VCALENDAR');
   });
 });
+
+it('includes a reminder 30 minutes before a timed workout',()=>{
+ const event={id:'training',date:'2027-01-03',time:'12:00',title:'Bieg',category:'sprawnosc' as const,formation:'sg' as const,done:false};
+ expect(generateIcsContent([event])).toContain('TRIGGER:-PT30M');
+ expect(generateIcsContent([{...event,done:true}])).not.toContain('VALARM');
+});

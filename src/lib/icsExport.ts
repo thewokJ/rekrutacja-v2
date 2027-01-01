@@ -57,15 +57,15 @@ export function generateIcsContent(events: CalendarEvent[], calendarName = 'Rekr
     } else {
       lines.push(`DTSTART;VALUE=DATE:${toIcsDate(ev.date)}`);
     }
-    const prefix = ev.formation === 'sg' ? '[SG] ' : ev.formation === 'policja' ? '[KSP] ' : '[SG/KSP] ';
+    const prefix = ev.id.startsWith('shift-') ? '' : ev.formation === 'sg' ? '[SG] ' : ev.formation === 'policja' ? '[KSP] ' : '[SG/KSP] ';
     lines.push(`SUMMARY:${escapeIcsText(`${prefix}${ev.title}`)}`);
     if (ev.description) {
       lines.push(`DESCRIPTION:${escapeIcsText(ev.description)}`);
     }
     lines.push(`CATEGORIES:${ev.category.toUpperCase()}`);
-    if (ev.category === 'rekrutacja' || ev.category === 'dokumenty') {
+    if (!ev.done && ev.category !== 'formalnosci') {
       lines.push('BEGIN:VALARM');
-      lines.push('TRIGGER:-P1D');
+      lines.push(ev.time && (ev.category === 'sprawnosc' || ev.category === 'wiedza') ? 'TRIGGER:-PT30M' : 'TRIGGER:-P1D');
       lines.push('ACTION:DISPLAY');
       lines.push(`DESCRIPTION:${escapeIcsText(`Przypomnienie: ${ev.title}`)}`);
       lines.push('END:VALARM');
