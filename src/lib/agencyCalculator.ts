@@ -1,5 +1,5 @@
 import { counties } from '../data/housing';
-import { schedules, type Agency } from '../data/agencyPay';
+import { schedules, sopCounty, type Agency } from '../data/agencyPay';
 import type { SalaryFormState } from '../data/salaryTables';
 import {
   getSeniorityPercent,
@@ -63,7 +63,8 @@ export function calculateAgency(form: SalaryFormState, key: Agency) {
     'annual',
   );
   add('reward', 'Inne nagrody', p.reward ?? 0, 'annual');
-  const homeRate = counties.find((c) => c[0] === p.county)?.[2] ?? 0;
+  const county = sopCounty(p);
+  const homeRate = counties.find((c) => c[0] === county)?.[2] ?? 0;
   const housingAllowance = add(
     'home',
     'Świadczenie mieszkaniowe',

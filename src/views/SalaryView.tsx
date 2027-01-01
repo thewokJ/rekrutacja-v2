@@ -1,4 +1,5 @@
 import {
+  sopCounty,
   sopProfile,
   sopPresets,
   type SopPreset,
@@ -261,7 +262,7 @@ function HousingFields({ service, form, onChange }: ProfileProps) {
   const sop = service === 'sop';
   const p = form.agencies?.sop ?? {};
   const b: Benefits = sop ? {} : (form.benefits?.[service] ?? {});
-  const county = sop ? p.county : b.county;
+  const county = sop ? sopCounty(p) : b.county;
   const custom = sop ? p.home : b.overrides?.home;
   const rate =
     counties.find((c) => c[0] === county)?.[2] ??
@@ -493,7 +494,16 @@ function AgencyPanel({
     });
   const example = (id: SopPreset) => ({
     ...form,
-    agencies: { ...form.agencies, sop: { ...sopProfile(id), young: r.young } },
+    agencies: {
+      ...form.agencies,
+      sop: {
+        ...sopProfile(id),
+        young: r.young,
+        county: p.county,
+        home: p.home,
+        homeEnabled: p.homeEnabled,
+      },
+    },
   });
   const { groups, ranks, name, sources } = schedules[agency];
   return (
@@ -514,8 +524,9 @@ function AgencyPanel({
             ))}
           </div>
           <small>
-            Przykładowe stanowiska i stopnie. Presety zachowują ulgę podatkową,
-            ustawiają dodatek specjalny na 1% i resetują pozostałe dodatki.
+            Przykładowe stanowiska i stopnie. Presety zachowują ulgę podatkową i
+            ustawienia mieszkaniowe, ustawiają dodatek specjalny na 1% i
+            resetują pozostałe dodatki.
           </small>
           <StudyPresets
             student={{
