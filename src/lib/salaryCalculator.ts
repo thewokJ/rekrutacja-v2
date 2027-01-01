@@ -11,6 +11,7 @@ import {
   UNDER26_EXEMPT_ANNUAL_LIMIT as limit,
   policeGroups,
   type SalaryFormState,
+  type Extra,
   type Force,
 } from '../data/salaryTables';
 import { counties } from '../data/housing';
@@ -375,6 +376,49 @@ export function calculate(form: SalaryFormState, key: Force) {
     'Wpisz kwotę po potrąceniach.',
   );
   const extras = Array.isArray(b.extras) ? b.extras : [];
+  return {
+    years,
+    permanent,
+    column,
+    norm,
+    housingAllowance,
+    ...settlePay({
+      items,
+      skipped,
+      extras,
+      months,
+      young,
+      fixed,
+      field,
+      baseSalary,
+      thirteenth,
+    }),
+  };
+}
+
+export function settlePay({
+  items,
+  skipped,
+  extras = [],
+  months,
+  young,
+  fixed,
+  field = 0,
+  baseSalary,
+  thirteenth,
+}: {
+  items: Item[];
+  skipped?: Item;
+  extras?: Extra[];
+  months: number;
+  young: boolean;
+  fixed: number;
+  field?: number;
+  baseSalary: number;
+  thirteenth: number;
+}) {
+  const sum = (kind: Kind) =>
+    money(items.reduce((s, i) => s + (i.kind === kind ? i.amount : 0), 0));
   const custom = (monthly: boolean, net: boolean) =>
     extras.reduce(
       (s, x) =>
@@ -405,15 +449,10 @@ export function calculate(form: SalaryFormState, key: Force) {
     skipped,
     extras,
     months,
-    years,
     young,
-    permanent,
-    column,
-    norm,
     baseSalary,
     grossMonthly,
     netMonthly,
-    housingAllowance,
     totalMonthlyTakeHome,
     pitTax: money(ordinary.tax.pit / months),
     healthInsurance: money(ordinary.health / months),

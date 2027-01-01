@@ -1,3 +1,4 @@
+import type { Agency, AgencyProfile } from './agencyPay';
 export const BASE_AMOUNT_2026 = 2259.01;
 export const HEALTH_INSURANCE_RATE = 0.09;
 export const UNDER26_EXEMPT_ANNUAL_LIMIT = 85528;
@@ -186,6 +187,7 @@ export interface Benefits {
   extras?: Extra[];
 }
 export interface SalaryFormState {
+  agencies?: Partial<Record<Agency, AgencyProfile>>;
   baseAmount: number;
   under26: boolean;
   yearsOfService: number;

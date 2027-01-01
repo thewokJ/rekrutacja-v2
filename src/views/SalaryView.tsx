@@ -1,3 +1,5 @@
+import { schedules, type Agency, type AgencyProfile } from '../data/agencyPay';
+import { calculateAgency } from '../lib/agencyCalculator';
 import { StudyPresets } from '../components/StudyPresets';
 import { serviceStudyPreset } from '../lib/studyPresets';
 import { useState } from 'react';
@@ -21,7 +23,7 @@ import {
 import {
   calculate,
   formatPln as pln,
-  type SalaryBreakdown,
+  type settlePay,
 } from '../lib/salaryCalculator';
 import './salary.css';
 
@@ -97,7 +99,13 @@ function Row({ title, value }: { title: string; value: number }) {
     </div>
   );
 }
-function Summary({ r, title }: { r: SalaryBreakdown; title: string }) {
+function Summary({
+  r,
+  title,
+}: {
+  r: ReturnType<typeof settlePay>;
+  title: string;
+}) {
   const { tax } = r;
   return (
     <div className="space-y-3 min-w-0">
@@ -208,6 +216,237 @@ function Summary({ r, title }: { r: SalaryBreakdown; title: string }) {
   );
 }
 
+function BoundedAmount({
+  label,
+  value,
+  min,
+  max,
+  change,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  change: (n: number) => void;
+}) {
+  const [draft, setDraft] = useState<string>();
+  return (
+    <label>
+      {label}
+      <input
+        type="number"
+        inputMode="decimal"
+        min={min}
+        max={max}
+        step="0.01"
+        value={draft ?? value}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          change(Math.min(max, Math.max(min, +e.target.value)));
+        }}
+        onBlur={() => setDraft(undefined)}
+      />
+    </label>
+  );
+}
+
+function AgencyPanel({
+  agency,
+  form,
+  onChange,
+  r,
+}: {
+  agency: Agency;
+  form: SalaryFormState;
+  onChange: (f: SalaryFormState) => void;
+  r: ReturnType<typeof calculateAgency>;
+}) {
+  const p = form.agencies?.[agency] ?? {};
+  const patch = (data: Partial<AgencyProfile>) =>
+    onChange({
+      ...form,
+      agencies: { ...form.agencies, [agency]: { ...p, ...data } },
+    });
+  const { groups, ranks, name, sources } = schedules[agency];
+  const sop = agency === 'sop';
+  return (
+    <div className="pay-layout">
+      <Summary r={r} title={name} />
+      <div className="space-y-3 min-w-0">
+        <section className="card p-4 space-y-3">
+          <h3>{name}</h3>
+          <small>
+            Symulacja za pełny rok. Początkowo pokazujemy najniższe stawki
+            tabeli i minimalny dodatek. Faktyczna oferta zależy od przydziału.
+          </small>
+          <label>
+            {sop ? 'Grupa i stanowisko' : 'Grupa zaszeregowania'}
+            <select
+              value={r.group.id}
+              onChange={(e) =>
+                patch({ group: e.target.value, rate: undefined })
+              }
+            >
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.id} ·{' '}
+                  {sop
+                    ? g.name + ' · ' + pln(g.min)
+                    : pln(g.min) + ' – ' + pln(g.max)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {sop ? (
+            <Row title={r.group.name} value={r.baseSalary} />
+          ) : (
+            <>
+              <BoundedAmount
+                key={r.group.id}
+                label="Stawka w grupie (zł brutto)"
+                min={r.group.min}
+                max={r.group.max}
+                value={r.baseSalary}
+                change={(rate) => patch({ rate })}
+              />
+              <small>
+                Zakres {pln(r.group.min)} – {pln(r.group.max)}. Po zmianie grupy
+                przyjmujemy dolną granicę.
+              </small>
+            </>
+          )}
+          <label>
+            Stopień służbowy
+            <select
+              value={r.rank}
+              onChange={(e) => patch({ rank: e.target.value })}
+            >
+              {Object.entries(ranks).map(([rank, v]) => (
+                <option key={rank} value={rank}>
+                  {rank} · {pln(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Field
+            label="Pełne lata wysługi"
+            value={r.years}
+            max={60}
+            step={1}
+            change={(years) => patch({ years })}
+          />
+          <Row title={'Wysługa · ' + r.percent + '%'} value={r.seniority} />
+          <Toggle
+            label="Ulga dla młodych (poniżej 26 lat)"
+            on={r.young}
+            change={(young) => patch({ young })}
+          />
+        </section>
+        <section className="card p-4 space-y-3">
+          <h3>Dodatki miesięczne</h3>
+          {sop ? (
+            <>
+              <BoundedAmount
+                label="Dodatek specjalny (1–50%)"
+                min={1}
+                max={50}
+                value={p.specialPercent ?? 1}
+                change={(specialPercent) => patch({ specialPercent })}
+              />
+              <Row
+                title="Dodatek specjalny"
+                value={r.items.find((i) => i.id === 'special')!.amount}
+              />
+              <small>
+                Przy opinii bardzo dobrej lub wzorowej ustaw co najmniej 5%.
+              </small>
+            </>
+          ) : (
+            <>
+              <BoundedAmount
+                label="Dodatek służbowy (zł brutto, min. 50)"
+                min={50}
+                max={r.serviceMax}
+                value={r.service}
+                change={(service) => patch({ service })}
+              />
+              <small>
+                Zwykle do 50% podstawy ze stopniem, wyjątkowo do 75%.
+              </small>
+              <Toggle
+                label="Dodatek stołeczny · Warszawa lub Emów"
+                on={!!p.capital}
+                change={(capital) => patch({ capital })}
+              />
+            </>
+          )}
+          {r.longService > 0 && (
+            <Toggle
+              label={
+                'Świadczenie za długoletnią służbę · ' + pln(r.longService)
+              }
+              on={p.longService ?? true}
+              change={(longService) => patch({ longService })}
+            />
+          )}
+          <Field
+            label="Inne stałe dodatki brutto (zł)"
+            value={p.other ?? 0}
+            change={(other) => patch({ other })}
+          />
+          <Field
+            label="Świadczenie mieszkaniowe netto (zł)"
+            value={p.home ?? 0}
+            change={(home) => patch({ home })}
+          />
+          <small>
+            Wpisz kwoty zgodne z decyzją. Pozostaw zero, jeśli świadczenie nie
+            przysługuje.
+          </small>
+        </section>
+        <section className="card p-4 space-y-3">
+          <h3>Wypłaty roczne</h3>
+          <Toggle
+            label="Trzynastka · 1/12 rocznego uposażenia"
+            on={p.thirteenth ?? true}
+            change={(thirteenth) => patch({ thirteenth })}
+          />
+          <Field
+            label="Mundurówka netto (zł)"
+            value={p.uniform ?? 0}
+            change={(uniform) => patch({ uniform })}
+          />
+          <Field
+            label="Inne nagrody brutto (zł)"
+            value={p.reward ?? 0}
+            change={(reward) => patch({ reward })}
+          />
+        </section>
+        <details className="card p-4 space-y-3">
+          <summary>Założenia i źródła stawek</summary>
+          <p>
+            Szacunek obejmuje 12 miesięcy służby i nagrodę za ten okres. PIT
+            liczymy bez innych dochodów, a składkę zdrowotną 9% od stałego
+            uposażenia. Podane kwoty netto doliczamy po potrąceniach.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {sources.map((id) => (
+              <a
+                key={id}
+                href={'https://eli.gov.pl/eli/DU/' + id + '/ogl'}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Dz.U. {id}
+              </a>
+            ))}
+          </div>
+        </details>
+      </div>
+    </div>
+  );
+}
+
 export function SalaryView({
   form,
   onChange,
@@ -215,7 +454,10 @@ export function SalaryView({
   form: SalaryFormState;
   onChange: (f: SalaryFormState) => void;
 }) {
-  const [tab, setTab] = useState<Force | 'compare'>('sg');
+  const [tab, setTab] = useState<Force | Agency | 'compare'>('sg');
+  const [left, setLeft] = useState<Force | Agency>('sg');
+  const [right, setRight] = useState<Force | Agency>('pol');
+  const agencies = ['sg', 'pol', 'sop', 'abw'] as const;
   const key = tab === 'pol' ? 'pol' : 'sg',
     sg = key === 'sg',
     f = form[key],
@@ -223,9 +465,16 @@ export function SalaryView({
   const names = {
     sg: 'Straż Graniczna',
     pol: 'Policja',
+    sop: 'SOP',
+    abw: 'ABW',
     compare: 'Porównanie',
   };
-  const results = { sg: calculate(form, 'sg'), pol: calculate(form, 'pol') },
+  const results = {
+      sg: calculate(form, 'sg'),
+      pol: calculate(form, 'pol'),
+      sop: calculateAgency(form, 'sop'),
+      abw: calculateAgency(form, 'abw'),
+    },
     r = results[key];
   const patch = (
     data: Partial<Benefits>,
@@ -306,7 +555,7 @@ export function SalaryView({
     ],
     ['Podstawa, stopień i wysługa', ['base', 'rank', 'years', 'service']],
   ];
-  const diff = results.sg.annual - results.pol.annual;
+  const diff = results[left].annual - results[right].annual;
   return (
     <div className="pay space-y-4">
       <header>
@@ -316,35 +565,67 @@ export function SalaryView({
         <h1 className="text-2xl font-bold mt-1">Kalkulator wynagrodzeń</h1>
       </header>
       <div className="sections">
-        {(['sg', 'pol', 'compare'] as const).map((t) => (
+        {([...agencies, 'compare'] as const).map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
             {names[t]}
           </button>
         ))}
       </div>
-      {tab === 'compare' ? (
+      {tab === 'sop' || tab === 'abw' ? (
+        <AgencyPanel
+          key={tab}
+          agency={tab}
+          form={form}
+          onChange={onChange}
+          r={results[tab]}
+        />
+      ) : tab === 'compare' ? (
         <>
           <section className="card p-4">
+            <div className="pay-grid mb-3">
+              {([left, right] as const).map((current, i) => (
+                <label key={i}>
+                  Formacja {i + 1}
+                  <select
+                    value={current}
+                    onChange={(e) => {
+                      const next = e.target.value as Force | Agency;
+                      if (next === (i ? left : right)) {
+                        setLeft(right);
+                        setRight(left);
+                      } else (i ? setRight : setLeft)(next);
+                    }}
+                  >
+                    {agencies.map((a) => (
+                      <option key={a} value={a}>
+                        {names[a]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
             <h3>
               {diff === 0
                 ? 'Równe wynagrodzenia roczne'
-                : (diff > 0 ? 'Straż Graniczna' : 'Policja') +
+                : (diff > 0 ? names[left] : names[right]) +
                   ' · więcej o ' +
                   pln(Math.abs(diff)) +
                   ' netto rocznie'}
             </h3>
             <small>
-              SG minus Policja w zwykłym miesiącu służby &nbsp;{' '}
+              {names[left]} minus {names[right]} w zwykłym miesiącu służby
+              &nbsp;{' '}
               {pln(
-                results.sg.totalMonthlyTakeHome -
-                  results.pol.totalMonthlyTakeHome,
+                results[left].totalMonthlyTakeHome -
+                  results[right].totalMonthlyTakeHome,
               )}
               . Zmień ustawienia w zakładkach formacji.
             </small>
           </section>
           <div className="grid gap-4 md:grid-cols-2">
-            <Summary r={results.sg} title={names.sg} />
-            <Summary r={results.pol} title={names.pol} />
+            <Summary r={results[left]} title={names[left]} />
+            <Summary r={results[right]} title={names[right]} />
           </div>
         </>
       ) : (
@@ -804,51 +1085,53 @@ export function SalaryView({
           </div>
         </div>
       )}
-      <details className="card p-4 space-y-3">
-        <summary>
-          Założenia i źródła stawek
-          <ChevronDown size={17} />
-        </summary>
-        <p>
-          Symulacja według stawek 2026, bez prognozy podwyżek na 2027.
-          Mieszkaniowe od 1 lipca 2025 r. według powiatu (300 zł × mnożnik).
-          Wybierz właściwe miejsce służby lub zamieszkania zgodnie z decyzją.
-          Nie doliczamy automatycznie dawnego remontowego.
-        </p>
-        <p>
-          Wynik zakłada stałe warunki przez podaną liczbę miesięcy. Trzynastkę
-          przypisujemy do roku, za który przysługuje, choć wypłata zwykle
-          następuje w kolejnym. Dla PIT według wypłat wpisz faktycznie otrzymaną
-          kwotę. Własne dodatki nie wchodzą do podstawy nagród.
-        </p>
-        <p>
-          Szacujemy PIT bez innych dochodów, z kosztami 250 zł za miesiąc i
-          kwotą zmniejszającą 3600 zł rocznie. Składka zdrowotna wynosi 9%
-          uposażenia z dodatkami, bez nagród i odrębnych świadczeń. Własne kwoty
-          brutto rozliczamy tylko w PIT. Płatności netto pomijamy w PIT i
-          składce. Przy szczególnych zwolnieniach użyj własnej kwoty netto.
-          Faktyczne zaliczki mogą się różnić.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          {laws.map(([name, id]) => (
+      {(tab === 'sg' || tab === 'pol') && (
+        <details className="card p-4 space-y-3">
+          <summary>
+            Założenia i źródła stawek
+            <ChevronDown size={17} />
+          </summary>
+          <p>
+            Symulacja według stawek 2026, bez prognozy podwyżek na 2027.
+            Mieszkaniowe od 1 lipca 2025 r. według powiatu (300 zł × mnożnik).
+            Wybierz właściwe miejsce służby lub zamieszkania zgodnie z decyzją.
+            Nie doliczamy automatycznie dawnego remontowego.
+          </p>
+          <p>
+            Wynik zakłada stałe warunki przez podaną liczbę miesięcy. Trzynastkę
+            przypisujemy do roku, za który przysługuje, choć wypłata zwykle
+            następuje w kolejnym. Dla PIT według wypłat wpisz faktycznie
+            otrzymaną kwotę. Własne dodatki nie wchodzą do podstawy nagród.
+          </p>
+          <p>
+            Szacujemy PIT bez innych dochodów, z kosztami 250 zł za miesiąc i
+            kwotą zmniejszającą 3600 zł rocznie. Składka zdrowotna wynosi 9%
+            uposażenia z dodatkami, bez nagród i odrębnych świadczeń. Własne
+            kwoty brutto rozliczamy tylko w PIT. Płatności netto pomijamy w PIT
+            i składce. Przy szczególnych zwolnieniach użyj własnej kwoty netto.
+            Faktyczne zaliczki mogą się różnić.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {laws.map(([name, id]) => (
+              <a
+                key={id}
+                href={'https://eli.gov.pl/eli/DU/' + id + '/ogl'}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {name} · Dz.U. {id}
+              </a>
+            ))}
             <a
-              key={id}
-              href={'https://eli.gov.pl/eli/DU/' + id + '/ogl'}
+              href="https://www.podatki.gov.pl/pit/"
               target="_blank"
               rel="noreferrer"
             >
-              {name} · Dz.U. {id}
+              Ministerstwo Finansów · PIT
             </a>
-          ))}
-          <a
-            href="https://www.podatki.gov.pl/pit/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Ministerstwo Finansów · PIT
-          </a>
-        </div>
-      </details>
+          </div>
+        </details>
+      )}
     </div>
   );
 }
