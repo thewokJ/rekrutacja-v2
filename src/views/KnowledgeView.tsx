@@ -796,7 +796,10 @@ export function KnowledgeView({
                     )}
                     {finishedAttempt.passed === null && (
                       <span className="text-secondary">
-                        Czas: {formatClock(finishedAttempt.durationSec)} · wynik wlicza się do rankingu KSP.
+                        Czas: {formatClock(finishedAttempt.durationSec)} ·{' '}
+                        {finishedAttempt.formation === 'policja' && finishedAttempt.mode === 'exam'
+                          ? 'Symulacja KSP bez progu zaliczenia.'
+                          : 'Powtórka treningowa bez progu zaliczenia.'}
                       </span>
                     )}
                   </div>
