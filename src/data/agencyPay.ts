@@ -7,6 +7,8 @@ export interface AgencyProfile {
   specialPercent?: number;
   longService?: boolean;
   other?: number;
+  county?: string;
+  homeEnabled?: boolean;
   home?: number;
   uniform?: number;
   reward?: number;
@@ -21,7 +23,7 @@ type Schedule = {
 export const schedules: Record<Agency, Schedule> = {
   sop: {
     name: 'Służba Ochrony Państwa',
-    sources: ['2026/368', '2023/1971', '2025/34'],
+    sources: ['2026/368', '2023/1971', '2025/34', '2025/1435'],
     ranks: {
       szeregowy: 1430,
       'starszy szeregowy': 1490,
@@ -80,3 +82,36 @@ export const schedules: Record<Agency, Schedule> = {
     ],
   },
 };
+
+export const sopPresets = {
+  course: { label: 'Kursant', group: '15', rank: 'szeregowy', years: 0 },
+  after: {
+    label: 'Po kursie',
+    group: '14',
+    rank: 'starszy szeregowy',
+    years: 0,
+  },
+  senior: {
+    label: 'Starszy funkcjonariusz',
+    group: '13',
+    rank: 'sierżant',
+    years: 5,
+  },
+  student: {
+    label: 'W trakcie studiów',
+    group: '14',
+    rank: 'szeregowy',
+    years: 0,
+  },
+  graduate: {
+    label: 'Po ukończonych studiach',
+    group: '14',
+    rank: 'szeregowy',
+    years: 3,
+  },
+};
+export type SopPreset = keyof typeof sopPresets;
+export function sopProfile(id: SopPreset): AgencyProfile {
+  const { group, rank, years } = sopPresets[id];
+  return { group, rank, years, specialPercent: 1 };
+}

@@ -1,4 +1,4 @@
-// Dz.U. 2025 poz. 1430 i 1451 • TERYT, powiat, 300 zł × mnożnik
+// Dz.U. 2025 poz. 1430, 1435 i 1451 • TERYT, powiat, 300 zł × mnożnik
 export const counties: [string, string, number][] = [
   ['0201', 'bolesławiecki · dolnośląskie', 1110],
   ['0202', 'dzierżoniowski · dolnośląskie', 900],

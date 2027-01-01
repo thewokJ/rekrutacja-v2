@@ -186,3 +186,14 @@
 .pay .study-pay button:focus-visible {
   border-color: var(--accent);
 }
+.pay-compare {
+  border: 1px solid var(--surface-border);
+  border-radius: 0.9rem;
+  padding: 0.85rem;
+}
+.pay-compare .pay-row {
+  border-top: 1px solid var(--surface-border);
+}
+.pay-compare .pay-row b {
+  color: var(--accent);
+}

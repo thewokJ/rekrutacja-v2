@@ -1,4 +1,11 @@
-import { schedules, type Agency, type AgencyProfile } from '../data/agencyPay';
+import {
+  sopProfile,
+  sopPresets,
+  type SopPreset,
+  schedules,
+  type Agency,
+  type AgencyProfile,
+} from '../data/agencyPay';
 import { calculateAgency } from '../lib/agencyCalculator';
 import { StudyPresets } from '../components/StudyPresets';
 import { serviceStudyPreset } from '../lib/studyPresets';
@@ -250,6 +257,223 @@ function BoundedAmount({
   );
 }
 
+function HousingFields({ service, form, onChange }: ProfileProps) {
+  const sop = service === 'sop';
+  const p = form.agencies?.sop ?? {};
+  const b: Benefits = sop ? {} : (form.benefits?.[service] ?? {});
+  const county = sop ? p.county : b.county;
+  const custom = sop ? p.home : b.overrides?.home;
+  const rate =
+    counties.find((c) => c[0] === county)?.[2] ??
+    (sop ? 0 : form.housingAllowance);
+  const enabled = sop
+    ? (p.homeEnabled ?? (!!county || !!p.home))
+    : (b.enabled?.home ?? (!!county || rate > 0));
+  function save(
+    code: string | undefined,
+    home: number | undefined,
+    on: boolean,
+    quarters = b.quarters,
+  ) {
+    if (service === 'sop') {
+      onChange({
+        ...form,
+        agencies: {
+          ...form.agencies,
+          sop: { ...p, county: code, home, homeEnabled: on },
+        },
+      });
+      return;
+    }
+    const overrides = { ...b.overrides };
+    if (home === undefined) delete overrides.home;
+    else overrides.home = home;
+    onChange({
+      ...form,
+      benefits: {
+        ...form.benefits,
+        [service]: {
+          ...b,
+          county: code,
+          quarters,
+          overrides,
+          enabled: { ...b.enabled, home: on },
+        },
+      },
+    });
+  }
+  return (
+    <>
+      <label>
+        Miasto lub powiat
+        <select
+          value={county ?? ''}
+          onChange={(e) => save(e.target.value, undefined, !!e.target.value)}
+        >
+          <option value="">Własna kwota / brak</option>
+          {counties.map(([id, name, amount]) => (
+            <option key={id} value={id}>
+              {name} · {amount} zł
+            </option>
+          ))}
+        </select>
+      </label>
+      {!sop && (
+        <Toggle
+          label="Szkolenie, kwatera lub brak prawa"
+          on={!!b.quarters}
+          change={(v) => save(county, custom, enabled, v)}
+        />
+      )}
+      {b.quarters ? (
+        <small>Mieszkaniowe wyłączone do czasu uzyskania prawa.</small>
+      ) : (
+        <>
+          <Toggle
+            label="Świadczenie mieszkaniowe"
+            on={enabled}
+            change={(on) => save(county, custom, on)}
+          />
+          {enabled && (
+            <>
+              <Field
+                label="Mieszkaniowe netto (zł / mies.)"
+                value={custom ?? rate}
+                change={(amount) => save(county, amount, true)}
+              />
+              {custom !== undefined && county && (
+                <button
+                  className="pay-btn"
+                  onClick={() => save(county, undefined, true)}
+                >
+                  Przywróć {pln(rate)}
+                </button>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+type ProfileProps = {
+  service: Force | Agency;
+  form: SalaryFormState;
+  onChange: (f: SalaryFormState) => void;
+};
+function ComparisonSettings({
+  service,
+  form,
+  onChange,
+  result,
+}: ProfileProps & {
+  result: ReturnType<typeof calculate> | ReturnType<typeof calculateAgency>;
+}) {
+  const p = form.agencies?.sop ?? {};
+  const b: Benefits = service === 'sop' ? {} : (form.benefits?.[service] ?? {});
+  function patch(data: Pick<Benefits, 'years' | 'young' | 'enabled'>) {
+    if (service === 'sop')
+      onChange({
+        ...form,
+        agencies: { ...form.agencies, sop: { ...p, ...data } },
+      });
+    else
+      onChange({
+        ...form,
+        benefits: { ...form.benefits, [service]: { ...b, ...data } },
+      });
+  }
+  return (
+    <>
+      {service === 'sop' && (
+        <label>
+          Preset SOP
+          <select
+            value={
+              Object.entries(sopPresets).find(
+                ([, v]) =>
+                  v.group === (p.group ?? '15') &&
+                  v.rank === (p.rank ?? 'szeregowy') &&
+                  v.years === result.years &&
+                  (p.specialPercent ?? 1) === 1,
+              )?.[0] ?? ''
+            }
+            onChange={(e) =>
+              onChange({
+                ...form,
+                agencies: {
+                  ...form.agencies,
+                  sop: { ...p, ...sopProfile(e.target.value as SopPreset) },
+                },
+              })
+            }
+          >
+            <option value="" disabled>
+              Własne ustawienia
+            </option>
+            {Object.entries(sopPresets).map(([id, v]) => (
+              <option key={id} value={id}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+          <small>
+            Zmienia stanowisko, stopień, wysługę i dodatek specjalny (1%).
+            Pozostałe ustawienia zostają bez zmian.
+          </small>
+        </label>
+      )}
+      <label>
+        Wiek i ulga dla młodych
+        <select
+          value={result.young ? 'young' : 'adult'}
+          onChange={(e) => patch({ young: e.target.value === 'young' })}
+        >
+          <option value="young">Poniżej 26 lat · z ulgą</option>
+          <option value="adult">26 lat lub więcej · bez ulgi</option>
+        </select>
+      </label>
+      <Field
+        label="Staż w latach"
+        value={result.years}
+        step={service === 'sop' ? 1 : 0.5}
+        max={60}
+        change={(years) => patch({ years })}
+      />
+      <HousingFields service={service} form={form} onChange={onChange} />
+      <Toggle
+        label="Trzynastka"
+        on={
+          service === 'sop'
+            ? (p.thirteenth ?? true)
+            : (b.enabled?.['13'] ?? true)
+        }
+        change={(on) =>
+          service === 'sop'
+            ? onChange({
+                ...form,
+                agencies: { ...form.agencies, sop: { ...p, thirteenth: on } },
+              })
+            : patch({ enabled: { ...b.enabled, '13': on } })
+        }
+      />
+      {service !== 'sop' && (
+        <Toggle
+          label="Dodatek stołeczny"
+          on={!!result.items.find((i) => i.id === 'capital')?.on}
+          change={(on) => patch({ enabled: { ...b.enabled, capital: on } })}
+        />
+      )}
+      <Row title="Netto / mies." value={result.totalMonthlyTakeHome} />
+      <Row
+        title={'Netto / rok · ' + result.months + ' mies.'}
+        value={result.annual}
+      />
+    </>
+  );
+}
+
 function AgencyPanel({
   agency,
   form,
@@ -267,6 +491,10 @@ function AgencyPanel({
       ...form,
       agencies: { ...form.agencies, [agency]: { ...p, ...data } },
     });
+  const example = (id: SopPreset) => ({
+    ...form,
+    agencies: { ...form.agencies, sop: { ...sopProfile(id), young: r.young } },
+  });
   const { groups, ranks, name, sources } = schedules[agency];
   return (
     <div className="pay-layout">
@@ -274,6 +502,35 @@ function AgencyPanel({
       <div className="space-y-3 min-w-0">
         <section className="card p-4 space-y-3">
           <h3>{name}</h3>
+          <div className="flex flex-wrap gap-2">
+            {(['course', 'after', 'senior'] as const).map((id) => (
+              <button
+                key={id}
+                className="pay-btn"
+                onClick={() => onChange(example(id))}
+              >
+                {sopPresets[id].label}
+              </button>
+            ))}
+          </div>
+          <small>
+            Przykładowe stanowiska i stopnie. Presety zachowują ulgę podatkową,
+            ustawiają dodatek specjalny na 1% i resetują pozostałe dodatki.
+          </small>
+          <StudyPresets
+            student={{
+              amount: calculateAgency(example('student'), 'sop')
+                .totalMonthlyTakeHome,
+              description: 'Funkcjonariusz · szeregowy, gr. 14, bez wysługi',
+            }}
+            graduate={{
+              amount: calculateAgency(example('graduate'), 'sop')
+                .totalMonthlyTakeHome,
+              description: 'To samo stanowisko · 3 lata wysługi za licencjat',
+            }}
+            note="Zakładamy ukończone trzyletnie studia przed służbą i zaliczenie ich do wysługi zgodnie z art. 165 ust. 3 ustawy o SOP."
+            apply={(id) => onChange(example(id))}
+          />
           <small>
             Symulacja za pełny rok. Początkowo pokazujemy najniższe stawki
             tabeli i minimalny dodatek. Faktyczna oferta zależy od przydziału.
@@ -349,11 +606,7 @@ function AgencyPanel({
             value={p.other ?? 0}
             change={(other) => patch({ other })}
           />
-          <Field
-            label="Świadczenie mieszkaniowe netto (zł)"
-            value={p.home ?? 0}
-            change={(home) => patch({ home })}
-          />
+          <HousingFields service={agency} form={form} onChange={onChange} />
           <small>
             Wpisz kwoty zgodne z decyzją. Pozostaw zero, jeśli świadczenie nie
             przysługuje.
@@ -535,30 +788,42 @@ export function SalaryView({
       ) : tab === 'compare' ? (
         <>
           <section className="card p-4">
-            <div className="pay-grid mb-3">
+            <div className="grid gap-3 md:grid-cols-2 mb-3">
               {([left, right] as const).map((current, i) => (
-                <label key={i}>
-                  Formacja {i + 1}
-                  <select
-                    value={current}
-                    onChange={(e) => {
-                      const next = e.target.value as Force | Agency;
-                      if (next === (i ? left : right)) {
-                        setLeft(right);
-                        setRight(left);
-                      } else (i ? setRight : setLeft)(next);
-                    }}
-                  >
-                    {agencies.map((a) => (
-                      <option key={a} value={a}>
-                        {names[a]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <fieldset
+                  key={current}
+                  className="pay-compare min-w-0 space-y-2"
+                  aria-label={names[current]}
+                >
+                  <label>
+                    Formacja {i + 1}
+                    <select
+                      value={current}
+                      onChange={(e) => {
+                        const next = e.target.value as Force | Agency;
+                        if (next === (i ? left : right)) {
+                          setLeft(right);
+                          setRight(left);
+                        } else (i ? setRight : setLeft)(next);
+                      }}
+                    >
+                      {agencies.map((a) => (
+                        <option key={a} value={a}>
+                          {names[a]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <ComparisonSettings
+                    service={current}
+                    form={form}
+                    onChange={onChange}
+                    result={results[current]}
+                  />
+                </fieldset>
               ))}
             </div>
-            <h3>
+            <h3 aria-live="polite">
               {diff === 0
                 ? 'Równe wynagrodzenia roczne'
                 : (diff > 0 ? names[left] : names[right]) +
@@ -573,7 +838,9 @@ export function SalaryView({
                 results[left].totalMonthlyTakeHome -
                   results[right].totalMonthlyTakeHome,
               )}
-              . Zmień ustawienia w zakładkach formacji.
+              . Zmiany zapisują się w profilu każdej formacji. Miasto określa
+              stawkę mieszkaniową. Dodatek stołeczny włącz osobno, jeśli
+              przysługuje.
             </small>
           </section>
           <div className="grid gap-4 md:grid-cols-2">
