@@ -14,7 +14,7 @@ import {
   type Extra,
   type Force,
 } from '../data/salaryTables';
-import { counties } from '../data/housing';
+import { counties, housingCounty } from '../data/housing';
 
 const money = (n: number) => Math.round((n + Number.EPSILON * n) * 100) / 100;
 const positive = (n: number) => (Number.isFinite(n) ? Math.max(n, 0) : 0);
@@ -127,7 +127,8 @@ export function calculate(form: SalaryFormState, key: Force) {
     true,
     'Kwota przykładowa lub zapisana. Wpisz kwotę z decyzji.',
   );
-  const county = counties.find((c) => c[0] === b.county);
+  const code = housingCounty(b.county, form.housingAllowance || undefined);
+  const county = counties.find((c) => c[0] === code);
   const housingAllowance = add(
     'home',
     'Świadczenie mieszkaniowe',

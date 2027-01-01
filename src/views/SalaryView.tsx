@@ -1,5 +1,4 @@
 import {
-  sopCounty,
   sopProfile,
   sopPresets,
   type SopPreset,
@@ -12,7 +11,7 @@ import { StudyPresets } from '../components/StudyPresets';
 import { serviceStudyPreset } from '../lib/studyPresets';
 import { useState } from 'react';
 import { RotateCcw, Wallet, ChevronDown } from 'lucide-react';
-import { counties } from '../data/housing';
+import { counties, housingCounty, WARSAW } from '../data/housing';
 import {
   DEFAULT_SALARY_FORM as defaults,
   POLICJA_GROUP_OPTIONS,
@@ -258,11 +257,26 @@ function BoundedAmount({
   );
 }
 
+function CountyOptions() {
+  return (
+    <>
+      {counties.map(([id, name, amount]) => (
+        <option key={id} value={id}>
+          {name} · {amount} zł
+        </option>
+      ))}
+      <option value="">Własna kwota / brak</option>
+    </>
+  );
+}
+
 function HousingFields({ service, form, onChange }: ProfileProps) {
   const sop = service === 'sop';
   const p = form.agencies?.sop ?? {};
   const b: Benefits = sop ? {} : (form.benefits?.[service] ?? {});
-  const county = sop ? sopCounty(p) : b.county;
+  const county = sop
+    ? housingCounty(p.county, p.home)
+    : housingCounty(b.county, form.housingAllowance || undefined);
   const custom = sop ? p.home : b.overrides?.home;
   const rate =
     counties.find((c) => c[0] === county)?.[2] ??
@@ -311,12 +325,7 @@ function HousingFields({ service, form, onChange }: ProfileProps) {
           value={county ?? ''}
           onChange={(e) => save(e.target.value, undefined, !!e.target.value)}
         >
-          <option value="">Własna kwota / brak</option>
-          {counties.map(([id, name, amount]) => (
-            <option key={id} value={id}>
-              {name} · {amount} zł
-            </option>
-          ))}
+          <CountyOptions />
         </select>
       </label>
       {!sop && (
@@ -732,8 +741,13 @@ export function SalaryView({
       young: r.young,
       years: 0,
       quarters: start || id === 'course',
-      county: warsaw ? '1465' : undefined,
-      enabled: { border, opp, capital: warsaw, home: warsaw },
+      county: WARSAW,
+      enabled: {
+        border,
+        opp,
+        capital: warsaw,
+        home: !start && id !== 'course',
+      },
     };
     onChange({
       ...form,
@@ -901,7 +915,7 @@ export function SalaryView({
                     ? 'Asystent · młodszy chorąży SG, gr. 05, 3 lata służby'
                     : 'Specjalista · podkomisarz, gr. 6, 4 lata służby',
                 }}
-                note="Studia mundurowe. Po studiach zakładamy wymagane egzaminy i mianowanie. Dodatek służbowy jest przykładowy. Mieszkaniowe wyłączone, po studiach wybierz powiat."
+                note="Studia mundurowe. Po studiach zakładamy wymagane egzaminy i mianowanie. Dodatek służbowy jest przykładowy. Podczas studiów mieszkaniowe jest wyłączone. Po studiach sprawdź prawo do świadczenia i wybór miasta."
                 apply={(stage) =>
                   onChange(stage === 'student' ? student : graduate)
                 }
@@ -1035,7 +1049,10 @@ export function SalaryView({
                             Powiat lub miasto do naliczenia świadczenia
                             <select
                               disabled={b.quarters}
-                              value={b.county ?? ''}
+                              value={housingCounty(
+                                b.county,
+                                form.housingAllowance || undefined,
+                              )}
                               onChange={(e) =>
                                 patch({
                                   county: e.target.value,
@@ -1047,14 +1064,7 @@ export function SalaryView({
                                 })
                               }
                             >
-                              <option value="">
-                                Wybierz lokalizację lub wpisz kwotę
-                              </option>
-                              {counties.map(([code, name, value]) => (
-                                <option key={code} value={code}>
-                                  {name} · {value} zł
-                                </option>
-                              ))}
+                              <CountyOptions />
                             </select>
                           </label>
                         </>

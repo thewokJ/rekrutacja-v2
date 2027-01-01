@@ -54,6 +54,7 @@ describe('salaryCalculator', () => {
     const withoutHousing = calculateSgSalary({
       ...DEFAULT_SALARY_FORM,
       housingAllowance: 0,
+      benefits: { sg: { enabled: { home: false } } },
     });
     const withHousing = calculateSgSalary({
       ...DEFAULT_SALARY_FORM,
@@ -99,6 +100,15 @@ describe('PIT roczny', () => {
   });
 });
 describe('Świadczenia', () => {
+  it('lists Warsaw first and defaults both services to its rate unless opted out', () => {
+    expect(counties[0]).toEqual(['1465', 'Warszawa · mazowieckie', 1800]);
+    for (const force of ['sg', 'pol'] as const) {
+      expect(run(force, {}).housingAllowance).toBe(1800);
+      expect(run(force, { county: '' }).housingAllowance).toBe(0);
+      expect(run(force, { enabled: { home: false } }).housingAllowance).toBe(0);
+      expect(run(force, { quarters: true }).housingAllowance).toBe(0);
+    }
+  });
   it('covers both official county tables', () => {
     expect(new Set(counties.map((c) => c[0])).size).toBe(380);
     expect(run('pol', { county: '0202' }).housingAllowance).toBe(900);
@@ -107,7 +117,7 @@ describe('Świadczenia', () => {
     );
   });
   it('adds housing for months served, uniform once, and neither to PIT', () => {
-    const first = run('sg', { months: 8 });
+    const first = run('sg', { months: 8, county: '' });
     const withBenefits = run('sg', {
       months: 8,
       county: '1465',
@@ -188,7 +198,7 @@ describe('Świadczenia', () => {
       ...DEFAULT_SALARY_FORM,
       benefits: { sg: { county: '1465', overrides: { home: 888 } } },
     };
-    expect(calculatePoliceSalary(form).housingAllowance).toBe(0);
+    expect(calculatePoliceSalary(form).housingAllowance).toBe(1800);
     expect(calculateSgSalary(form).housingAllowance).toBe(888);
   });
 });

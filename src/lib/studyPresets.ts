@@ -1,3 +1,4 @@
+import { WARSAW } from '../data/housing';
 import {
   DEFAULT_SALARY_FORM as defaults,
   type Force,
@@ -56,7 +57,8 @@ export function serviceStudyPreset(
         years: graduate ? (sg ? 3 : 4) : 0,
         permanent: graduate,
         quarters: !graduate,
-        enabled: { home: false },
+        county: WARSAW,
+        enabled: { home: graduate },
       },
     },
   };

@@ -115,8 +115,3 @@ export function sopProfile(id: SopPreset): AgencyProfile {
   const { group, rank, years } = sopPresets[id];
   return { group, rank, years, specialPercent: 1 };
 }
-
-// An empty selection or a legacy manual amount explicitly opts out of the default.
-export function sopCounty(profile: AgencyProfile) {
-  return profile.county ?? (profile.home === undefined ? '1465' : '');
-}

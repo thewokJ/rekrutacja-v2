@@ -178,7 +178,7 @@ export const counties: [string, string, number][] = [
   ['1462', 'Płock · mazowieckie', 1230],
   ['1463', 'Radom · mazowieckie', 1200],
   ['1464', 'Siedlce · mazowieckie', 1050],
-  ['1465', 'm.st. Warszawa · mazowieckie', 1800],
+  ['1465', 'Warszawa · mazowieckie', 1800],
   ['1601', 'brzeski · opolskie', 1050],
   ['1602', 'głubczycki · opolskie', 900],
   ['1603', 'kędzierzyńsko-kozielski · opolskie', 930],
@@ -381,4 +381,15 @@ export const counties: [string, string, number][] = [
   ['3262', 'Szczecin · zachodniopomorskie', 1290],
   ['3263', 'Świnoujście · zachodniopomorskie', 1200],
 ];
-counties.sort((a, b) => a[1].localeCompare(b[1], 'pl'));
+
+export const WARSAW = '1465';
+counties.sort(
+  (a, b) =>
+    Number(b[0] === WARSAW) - Number(a[0] === WARSAW) ||
+    a[1].localeCompare(b[1], 'pl'),
+);
+
+// An empty string explicitly selects manual entry. Preserve legacy custom amounts.
+export function housingCounty(county?: string, manualAmount?: number) {
+  return county ?? (manualAmount === undefined ? WARSAW : '');
+}
