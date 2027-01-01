@@ -268,7 +268,6 @@ function AgencyPanel({
       agencies: { ...form.agencies, [agency]: { ...p, ...data } },
     });
   const { groups, ranks, name, sources } = schedules[agency];
-  const sop = agency === 'sop';
   return (
     <div className="pay-layout">
       <Summary r={r} title={name} />
@@ -280,41 +279,19 @@ function AgencyPanel({
             tabeli i minimalny dodatek. Faktyczna oferta zależy od przydziału.
           </small>
           <label>
-            {sop ? 'Grupa i stanowisko' : 'Grupa zaszeregowania'}
+            Grupa i stanowisko
             <select
               value={r.group.id}
-              onChange={(e) =>
-                patch({ group: e.target.value, rate: undefined })
-              }
+              onChange={(e) => patch({ group: e.target.value })}
             >
               {groups.map((g) => (
                 <option key={g.id} value={g.id}>
-                  {g.id} ·{' '}
-                  {sop
-                    ? g.name + ' · ' + pln(g.min)
-                    : pln(g.min) + ' – ' + pln(g.max)}
+                  {g.id} · {g.name} · {pln(g.salary)}
                 </option>
               ))}
             </select>
           </label>
-          {sop ? (
-            <Row title={r.group.name} value={r.baseSalary} />
-          ) : (
-            <>
-              <BoundedAmount
-                key={r.group.id}
-                label="Stawka w grupie (zł brutto)"
-                min={r.group.min}
-                max={r.group.max}
-                value={r.baseSalary}
-                change={(rate) => patch({ rate })}
-              />
-              <small>
-                Zakres {pln(r.group.min)} – {pln(r.group.max)}. Po zmianie grupy
-                przyjmujemy dolną granicę.
-              </small>
-            </>
-          )}
+          <Row title={r.group.name} value={r.baseSalary} />
           <label>
             Stopień służbowy
             <select
@@ -344,42 +321,20 @@ function AgencyPanel({
         </section>
         <section className="card p-4 space-y-3">
           <h3>Dodatki miesięczne</h3>
-          {sop ? (
-            <>
-              <BoundedAmount
-                label="Dodatek specjalny (1–50%)"
-                min={1}
-                max={50}
-                value={p.specialPercent ?? 1}
-                change={(specialPercent) => patch({ specialPercent })}
-              />
-              <Row
-                title="Dodatek specjalny"
-                value={r.items.find((i) => i.id === 'special')!.amount}
-              />
-              <small>
-                Przy opinii bardzo dobrej lub wzorowej ustaw co najmniej 5%.
-              </small>
-            </>
-          ) : (
-            <>
-              <BoundedAmount
-                label="Dodatek służbowy (zł brutto, min. 50)"
-                min={50}
-                max={r.serviceMax}
-                value={r.service}
-                change={(service) => patch({ service })}
-              />
-              <small>
-                Zwykle do 50% podstawy ze stopniem, wyjątkowo do 75%.
-              </small>
-              <Toggle
-                label="Dodatek stołeczny · Warszawa lub Emów"
-                on={!!p.capital}
-                change={(capital) => patch({ capital })}
-              />
-            </>
-          )}
+          <BoundedAmount
+            label="Dodatek specjalny (1–50%)"
+            min={1}
+            max={50}
+            value={p.specialPercent ?? 1}
+            change={(specialPercent) => patch({ specialPercent })}
+          />
+          <Row
+            title="Dodatek specjalny"
+            value={r.items.find((i) => i.id === 'special')!.amount}
+          />
+          <small>
+            Przy opinii bardzo dobrej lub wzorowej ustaw co najmniej 5%.
+          </small>
           {r.longService > 0 && (
             <Toggle
               label={
@@ -457,7 +412,7 @@ export function SalaryView({
   const [tab, setTab] = useState<Force | Agency | 'compare'>('sg');
   const [left, setLeft] = useState<Force | Agency>('sg');
   const [right, setRight] = useState<Force | Agency>('pol');
-  const agencies = ['sg', 'pol', 'sop', 'abw'] as const;
+  const agencies = ['sg', 'pol', 'sop'] as const;
   const key = tab === 'pol' ? 'pol' : 'sg',
     sg = key === 'sg',
     f = form[key],
@@ -466,14 +421,12 @@ export function SalaryView({
     sg: 'Straż Graniczna',
     pol: 'Policja',
     sop: 'SOP',
-    abw: 'ABW',
     compare: 'Porównanie',
   };
   const results = {
       sg: calculate(form, 'sg'),
       pol: calculate(form, 'pol'),
       sop: calculateAgency(form, 'sop'),
-      abw: calculateAgency(form, 'abw'),
     },
     r = results[key];
   const patch = (
@@ -571,7 +524,7 @@ export function SalaryView({
           </button>
         ))}
       </div>
-      {tab === 'sop' || tab === 'abw' ? (
+      {tab === 'sop' ? (
         <AgencyPanel
           key={tab}
           agency={tab}
