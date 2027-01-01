@@ -1,4 +1,9 @@
 import {
+  comparisonSettings,
+  comparisonForm,
+  type Comparison,
+} from '../lib/salaryComparison';
+import {
   sopProfile,
   sopPresets,
   type SopPreset,
@@ -270,10 +275,16 @@ function CountyOptions() {
   );
 }
 
-function HousingFields({ service, form, onChange }: ProfileProps) {
+function HousingFields({
+  service,
+  form,
+  onChange,
+  comparing = false,
+}: ProfileProps & { comparing?: boolean }) {
+  const view = comparing ? comparisonForm(form) : form;
   const sop = service === 'sop';
-  const p = form.agencies?.sop ?? {};
-  const b: Benefits = sop ? {} : (form.benefits?.[service] ?? {});
+  const p = view.agencies?.sop ?? {};
+  const b: Benefits = sop ? {} : (view.benefits?.[service] ?? {});
   const county = sop
     ? housingCounty(p.county, p.home)
     : housingCounty(b.county, form.housingAllowance || undefined);
@@ -290,6 +301,33 @@ function HousingFields({ service, form, onChange }: ProfileProps) {
     on: boolean,
     quarters = b.quarters,
   ) {
+    if (comparing) {
+      const comparison = comparisonSettings(form);
+      const amounts = { ...comparison.amounts };
+      if (home !== custom) {
+        if (home === undefined) amounts[service] = rate;
+        else amounts[service] = home;
+      }
+      const next = { ...form, comparison: { ...comparison, amounts } };
+      if (service === 'sop')
+        onChange({
+          ...next,
+          agencies: { sop: { ...form.agencies?.sop, homeEnabled: on } },
+        });
+      else
+        onChange({
+          ...next,
+          benefits: {
+            ...form.benefits,
+            [service]: {
+              ...form.benefits?.[service],
+              quarters,
+              enabled: { ...b.enabled, home: on },
+            },
+          },
+        });
+      return;
+    }
     if (service === 'sop') {
       onChange({
         ...form,
@@ -319,15 +357,17 @@ function HousingFields({ service, form, onChange }: ProfileProps) {
   }
   return (
     <>
-      <label>
-        Miasto lub powiat
-        <select
-          value={county ?? ''}
-          onChange={(e) => save(e.target.value, undefined, !!e.target.value)}
-        >
-          <CountyOptions />
-        </select>
-      </label>
+      {!comparing && (
+        <label>
+          Miasto lub powiat
+          <select
+            value={county ?? ''}
+            onChange={(e) => save(e.target.value, undefined, !!e.target.value)}
+          >
+            <CountyOptions />
+          </select>
+        </label>
+      )}
       {!sop && (
         <Toggle
           label="Szkolenie, kwatera lub brak prawa"
@@ -351,7 +391,7 @@ function HousingFields({ service, form, onChange }: ProfileProps) {
                 value={custom ?? rate}
                 change={(amount) => save(county, amount, true)}
               />
-              {custom !== undefined && county && (
+              {custom !== undefined && custom !== rate && county && (
                 <button
                   className="pay-btn"
                   onClick={() => save(county, undefined, true)}
@@ -382,15 +422,8 @@ function ComparisonSettings({
 }) {
   const p = form.agencies?.sop ?? {};
   const b: Benefits = service === 'sop' ? {} : (form.benefits?.[service] ?? {});
-  function patch(
-    data: Pick<Benefits, 'years' | 'young' | 'enabled' | 'months'>,
-  ) {
-    if (service === 'sop')
-      onChange({
-        ...form,
-        agencies: { ...form.agencies, sop: { ...p, ...data } },
-      });
-    else
+  function patch(data: Pick<Benefits, 'enabled' | 'months'>) {
+    if (service !== 'sop')
       onChange({
         ...form,
         benefits: { ...form.benefits, [service]: { ...b, ...data } },
@@ -407,7 +440,7 @@ function ComparisonSettings({
                 ([, v]) =>
                   v.group === (p.group ?? '15') &&
                   v.rank === (p.rank ?? 'szeregowy') &&
-                  v.years === result.years &&
+                  v.years === (p.years ?? form.yearsOfService) &&
                   (p.specialPercent ?? 1) === 1,
               )?.[0] ?? ''
             }
@@ -431,28 +464,11 @@ function ComparisonSettings({
             ))}
           </select>
           <small>
-            Zmienia stanowisko, stopień, wysługę i dodatek specjalny (1%).
-            Pozostałe ustawienia zostają bez zmian.
+            Ustawia stanowisko, stopień i dodatek specjalny (1%). W porównaniu
+            obowiązuje wspólny staż.
           </small>
         </label>
       )}
-      <label>
-        Wiek i ulga dla młodych
-        <select
-          value={result.young ? 'young' : 'adult'}
-          onChange={(e) => patch({ young: e.target.value === 'young' })}
-        >
-          <option value="young">Poniżej 26 lat · z ulgą</option>
-          <option value="adult">26 lat lub więcej · bez ulgi</option>
-        </select>
-      </label>
-      <Field
-        label="Staż w latach"
-        value={result.years}
-        step={service === 'sop' ? 1 : 0.5}
-        max={60}
-        change={(years) => patch({ years })}
-      />
       {service === 'sop' ? (
         <small>Symulacja SOP obejmuje 12 miesięcy służby.</small>
       ) : (
@@ -465,7 +481,12 @@ function ComparisonSettings({
           change={(months) => patch({ months })}
         />
       )}
-      <HousingFields service={service} form={form} onChange={onChange} />
+      <HousingFields
+        comparing
+        service={service}
+        form={form}
+        onChange={onChange}
+      />
       <Toggle
         label="Trzynastka"
         on={
@@ -710,10 +731,15 @@ export function SalaryView({
     sop: 'SOP',
     compare: 'Porównanie',
   };
+  const shared = comparisonSettings(form);
+  function updateShared(data: Partial<Comparison>) {
+    onChange({ ...form, comparison: { ...shared, ...data } });
+  }
+  const view = tab === 'compare' ? comparisonForm(form) : form;
   const results = {
-      sg: calculate(form, 'sg'),
-      pol: calculate(form, 'pol'),
-      sop: calculateAgency(form, 'sop'),
+      sg: calculate(view, 'sg'),
+      pol: calculate(view, 'pol'),
+      sop: calculateAgency(view, 'sop'),
     },
     r = results[key];
   const patch = (
@@ -858,6 +884,45 @@ export function SalaryView({
                 </label>
               ))}
             </div>
+            <fieldset className="min-w-0 space-y-2">
+              <legend className="font-semibold">Wspólne ustawienia</legend>
+              <label>
+                Miasto lub powiat
+                <select
+                  value={shared.county}
+                  onChange={(e) =>
+                    updateShared({ county: e.target.value, amounts: undefined })
+                  }
+                >
+                  <CountyOptions />
+                </select>
+              </label>
+              <div className="pay-grid">
+                <label>
+                  Wiek i ulga PIT
+                  <select
+                    value={shared.young ? 'young' : 'adult'}
+                    onChange={(e) =>
+                      updateShared({ young: e.target.value === 'young' })
+                    }
+                  >
+                    <option value="young">Do 26. urodzin</option>
+                    <option value="adult">26 lat i więcej</option>
+                  </select>
+                </label>
+                <Field
+                  label="Staż w latach"
+                  value={shared.years}
+                  max={60}
+                  step={0.5}
+                  change={(years) => updateShared({ years })}
+                />
+              </div>
+              <small>
+                Wspólne ustawienia dotyczą tylko porównania. Przed 26.
+                urodzinami uwzględniamy ulgę dla młodych.
+              </small>
+            </fieldset>
             <div className="pay-match" aria-live="polite">
               {(['totalMonthlyTakeHome', 'annual'] as const).map((metric) => {
                 const monthly = metric === 'totalMonthlyTakeHome';
@@ -936,8 +1001,8 @@ export function SalaryView({
           <div className="space-y-2">
             <h3>Ustawienia formacji</h3>
             <small>
-              Zmiany zapisują się w profilu każdej formacji. Dodatek stołeczny
-              włącz osobno, jeśli przysługuje.
+              Uprawnienia i dodatki ustaw osobno. Ręczna korekta mieszkaniówki
+              dotyczy porównania do zmiany miasta.
             </small>
             <div className="grid gap-3 md:grid-cols-2 items-start">
               {pair.map((current) => (

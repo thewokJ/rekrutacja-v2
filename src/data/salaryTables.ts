@@ -187,6 +187,12 @@ export interface Benefits {
   extras?: Extra[];
 }
 export interface SalaryFormState {
+  comparison?: {
+    county: string;
+    young: boolean;
+    years: number;
+    amounts?: Partial<Record<Force | Agency, number>>;
+  };
   agencies?: Partial<Record<Agency, AgencyProfile>>;
   baseAmount: number;
   under26: boolean;
