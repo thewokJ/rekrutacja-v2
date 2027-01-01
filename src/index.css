@@ -763,3 +763,41 @@ main > div:not(.home) > div:first-child:has(.sections) {
  .toolbar select{width:100%;text-overflow:ellipsis}
 }
 @media(max-width:359px){.toolbar .brand{display:none}.toolbar label:not(.plan){margin-right:auto}}
+
+:root[data-accent='pol'] {
+  --accent: #185ea4;
+  --wash: #dcf0ff;
+  --color-sg-800: #104c89;
+  --color-sg-600: #165cb5;
+}
+:root.dark[data-accent='pol'] {
+  --accent: #85c7ff;
+  --wash: #173c60;
+  --surface-bg: #0c1520;
+  --surface-card: #162433;
+  --surface-muted: #203348;
+  --surface-border: #324961;
+}
+:root[data-accent='sop'] {
+  --accent: #805100;
+  --wash: #fff0c8;
+  --color-sg-800: #704300;
+  --color-sg-600: #94620f;
+}
+:root.dark[data-accent='sop'] {
+  --accent: #ffce75;
+  --wash: #483719;
+  --surface-bg: #1b1813;
+  --surface-card: #27231d;
+  --surface-muted: #39332a;
+  --surface-border: #534735;
+}
+.progress-report {display:none}
+@media print {
+  body:has(.progress-report) > :not(.progress-report) {display:none!important}
+  body:has(.progress-report) {background:white!important;color:black!important}
+  .progress-report {display:block;color:black;line-height:1.55;font-size:11pt}
+  .progress-report h1 {font-size:20pt;font-weight:bold}
+  .progress-report h2 {font-size:15pt;font-weight:bold;margin:1em 0 .4em}
+  .progress-report h3 {font-weight:bold;margin-top:.7em}
+}

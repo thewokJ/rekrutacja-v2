@@ -1,3 +1,4 @@
+import { ProgressTools } from '../components/ProgressTools';
 import { useState } from 'react';
 import { Download, RotateCcw, Upload } from 'lucide-react';
 import { createDefaultState } from '../data/defaultPlans';
@@ -51,6 +52,7 @@ export function SettingsView({
         </p>
       </div>
 
+      <ProgressTools state={state} replace={onReplaceState} />
       <section className="card p-4 sm:p-5 space-y-4">
         <h2 className="font-bold text-base">Profil kandydata</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

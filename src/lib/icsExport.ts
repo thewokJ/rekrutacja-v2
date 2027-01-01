@@ -63,7 +63,7 @@ export function generateIcsContent(events: CalendarEvent[], calendarName = 'Rekr
       lines.push(`DESCRIPTION:${escapeIcsText(ev.description)}`);
     }
     lines.push(`CATEGORIES:${ev.category.toUpperCase()}`);
-    if (!ev.done && ev.category !== 'formalnosci') {
+    if (!ev.done && !ev.id.startsWith('shift-')) {
       lines.push('BEGIN:VALARM');
       lines.push(ev.time && (ev.category === 'sprawnosc' || ev.category === 'wiedza') ? 'TRIGGER:-PT30M' : 'TRIGGER:-P1D');
       lines.push('ACTION:DISPLAY');

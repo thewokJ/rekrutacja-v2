@@ -8,7 +8,11 @@ import {
   type Item,
 } from './salaryCalculator';
 
-export function calculateAgency(form: SalaryFormState, key: Agency) {
+export function calculateAgency(
+  form: SalaryFormState,
+  key: Agency,
+  serviceYears?: number,
+) {
   const p = form.agencies?.[key] ?? {};
   const { groups, ranks } = schedules[key];
   const group = groups.find((g) => g.id === p.group) ?? groups[0];
@@ -48,8 +52,9 @@ export function calculateAgency(form: SalaryFormState, key: Agency) {
   add('other', 'Pozostałe dodatki stałe', p.other ?? 0);
   const fixed =
     Math.round(items.reduce((sum, i) => sum + i.amount, 0) * 100) / 100;
+  const service = Math.floor(serviceYears ?? years);
   const longService =
-    years >= 15 ? (Math.min(15, years - 10) * basis) / 100 : 0;
+    service >= 15 ? (Math.min(15, service - 10) * basis) / 100 : 0;
   add(
     'long',
     'Świadczenie za długoletnią służbę',

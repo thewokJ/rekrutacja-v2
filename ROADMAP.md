@@ -26,7 +26,7 @@ Każdy punkt obejmuje widok mobilny, sprawdzenie obliczeń lub działania oraz p
 ## Sprawność
 
 16. [x] Plan treningowy dostosowywany do wyników.
-17. [x] Prognoza osiągnięcia norm.
+17. [x] Prognoza osiągnięcia progu punktowego z trendu wyników.
 18. [x] Kalkulator tempa biegu.
 19. [x] Dziennik wagi i pomiarów.
 20. [x] Pełny egzamin sprawnościowy ze stoperem.
@@ -34,7 +34,7 @@ Każdy punkt obejmuje widok mobilny, sprawdzenie obliczeń lub działania oraz p
 
 ## Służba
 
-22. [x] Mapa jednostek i placówek.
+22. [x] Mapa miast jednostek i odnośniki do adresów rekrutacji.
 23. [x] Porównanie zmian, urlopów i nadgodzin.
 24. [x] Specjalizacje i ścieżki rozwoju.
 25. [x] Komisja lekarska i badania.
@@ -42,8 +42,8 @@ Każdy punkt obejmuje widok mobilny, sprawdzenie obliczeń lub działania oraz p
 
 ## Aplikacja
 
-27. [x] Powiadomienia o terminach, nauce i treningach.
-28. [ ] Poziomy, odznaki i serie aktywności.
-29. [ ] Dobrowolna synchronizacja postępów między urządzeniami.
-30. [ ] Eksport raportu przygotowań do PDF.
-31. [ ] Motywy kolorystyczne formacji.
+27. [x] Alarmy o terminach, nauce i treningach w eksporcie do kalendarza .ics.
+28. [x] Poziomy, odznaki i serie aktywności.
+29. [x] Ręczne łączenie postępów z dwóch urządzeń przez plik JSON.
+30. [x] Eksport raportu przygotowań do PDF przez wydruk.
+31. [x] Motywy kolorystyczne formacji.

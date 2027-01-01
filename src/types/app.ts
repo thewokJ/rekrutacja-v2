@@ -31,6 +31,7 @@ export interface CandidateProfile {
   backupSgUnits: SgUnitId[];
   policeUnit: string;
   theme: ThemeMode;
+  accent?: 'sg'|'pol'|'sop';
 }
 
 export type QuestionCategory =

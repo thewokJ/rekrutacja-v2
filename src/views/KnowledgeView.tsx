@@ -59,7 +59,7 @@ import type {
 interface KnowledgeViewProps {
   state: AppState;
   onAddAttempt: (attempt: QuizAttempt) => void;
-  onUpdateFlashcard: (questionId: string, known: boolean) => void;
+  onUpdateFlashcard: (questionId: string, known: boolean, countedInQuiz?:boolean) => void;
   onAddCustomQuestion: (q: QuizQuestion) => void;
   onDeleteCustomQuestion: (id: string) => void;
   onImportQuestions: (qs: QuizQuestion[]) => void;
@@ -282,7 +282,10 @@ export function KnowledgeView({
       categoryBreakdown,
     };
     onAddAttempt(attempt);
-    wrongQuestionIds.forEach((id) => onUpdateFlashcard(id, false));
+    for(const q of qs){
+      const correct=currentAnswers[q.id]===q.correctIndex;
+      if(!correct||examMode==='review')onUpdateFlashcard(q.id,correct,true);
+    }
     setFinishedAttempt(attempt);
   };
 

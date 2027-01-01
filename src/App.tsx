@@ -120,12 +120,13 @@ export function App() {
 
   useEffect(() => {
     const root = document.documentElement;
+    root.dataset.accent=state.profile.accent??'sg';
     if (state.profile.theme === 'dark') {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
-  }, [state.profile.theme]);
+  }, [state.profile.theme,state.profile.accent]);
 
   const updateProfile = (patch: Partial<AppState['profile']>) =>
     setState((prev) => ({ ...prev, profile: { ...prev.profile, ...patch } }));
@@ -248,7 +249,7 @@ export function App() {
       ),
     }));
 
-  const updateFlashcard = (questionId: string, known: boolean) =>
+  const updateFlashcard = (questionId: string, known: boolean, countedInQuiz=false) =>
     setState((prev) => {
       const today = todayIsoDate();
       const updated = updateFlashcardSrs(
@@ -262,7 +263,7 @@ export function App() {
           ...prev.flashcards,
           [questionId]: updated,
         },
-        studyLog: recordStudyActivity(prev.studyLog, 1, today),
+        studyLog: countedInQuiz ? prev.studyLog : recordStudyActivity(prev.studyLog, 1, today),
       };
     });
 

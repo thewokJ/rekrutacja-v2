@@ -226,7 +226,11 @@ export function FitnessView({
         </div>
       </div>
 
-      {subTab === 'tools' && <TrainingTools state={state} formation={calcFormation} choose={setCalcFormation} save={onMeasurements} log={()=>handleSaveLog(calcFormation)} update={(key,value)=>calcFormation==='sg'?onUpdateSgInputs({...state.sgInputs,[key]:value}):onUpdatePolInputs({...state.polInputs,[key]:value})}/>}
+      {subTab === 'tools' && <TrainingTools state={state} formation={calcFormation} choose={setCalcFormation} save={onMeasurements} log={()=>handleSaveLog(calcFormation)} update={(key,value)=>{
+        if(key==='bieg')setRunInputText(value===''?'':formatSecondsToMinSec(value));
+        if(calcFormation==='sg')onUpdateSgInputs({...state.sgInputs,[key]:value});
+        else onUpdatePolInputs({...state.polInputs,[key]:value});
+      }}/>}
       {/* KALKULATOR */}
       {subTab === 'calc' && (
         <div className="space-y-5">

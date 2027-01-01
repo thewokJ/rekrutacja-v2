@@ -109,7 +109,7 @@ export function careerYear(c: Career, key: Service, year: number) {
         : { ...defaults[key], groupId: group, rankId: rank };
   const pay =
     key === 'sop'
-      ? calculateAgency(form, key)
+      ? calculateAgency(form, key, year)
       : calculate(
           {
             ...form,

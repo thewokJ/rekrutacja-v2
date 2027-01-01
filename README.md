@@ -4,6 +4,14 @@
 
 Mobilny planer przygotowań na podstawie [oryginalnej aplikacji](https://github.com/thewokJ/rekrutacja-sg-policja-2027). Widok **Dzisiaj** łączy kalendarz, zaległości, skróty do nauki i treningu oraz aktywność z 7 dni.
 
+## Nowe moduły
+
+- **Zarobki → Kariera** porównuje SG, Policję i SOP przez 35 lat w cenach i stawkach z 2026 roku. Awanse i emerytura są symulacją. Kalendarz pokazuje orientacyjny rozkład wypłat.
+- **Rekrutacja SOP** zawiera listy etapów, dokumenty, autorski trening wiedzy, normy sprawności i szacunkową punktację.
+- **Nauka** zawiera egzamin próbny, powtórki, sesję 15 minut, języki i ćwiczenia poznawcze.
+- **Trening → Egzamin i postępy** obejmuje próby, tempo, plan tygodnia i pomiary. W **Porady i dokumenty → Służba i grafik** można wyświetlić mapę i pobrać zmiany.
+- **Ustawienia** oferują odznaki, motywy, raport do wydruku i alarmy po imporcie do kalendarza. Ręczna synchronizacja łączy wyniki plikiem postępów. Pełna kopia obejmuje także notatki i pomiary, przechowuj ją prywatnie.
+
 ## Przenoszenie postępów
 W ustawieniach pierwszej wersji pobierz kopię JSON. W v2 wybierz **Więcej → Ustawienia → Importuj kopię JSON**. Import zastępuje postępy v2. Obie wersje mają osobne klucze w localStorage.
 
