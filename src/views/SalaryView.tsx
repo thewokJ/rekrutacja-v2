@@ -382,7 +382,9 @@ function ComparisonSettings({
 }) {
   const p = form.agencies?.sop ?? {};
   const b: Benefits = service === 'sop' ? {} : (form.benefits?.[service] ?? {});
-  function patch(data: Pick<Benefits, 'years' | 'young' | 'enabled'>) {
+  function patch(
+    data: Pick<Benefits, 'years' | 'young' | 'enabled' | 'months'>,
+  ) {
     if (service === 'sop')
       onChange({
         ...form,
@@ -451,6 +453,18 @@ function ComparisonSettings({
         max={60}
         change={(years) => patch({ years })}
       />
+      {service === 'sop' ? (
+        <small>Symulacja SOP obejmuje 12 miesięcy służby.</small>
+      ) : (
+        <Field
+          label="Miesiące służby w roku"
+          value={result.months}
+          min={1}
+          max={12}
+          step={1}
+          change={(months) => patch({ months })}
+        />
+      )}
       <HousingFields service={service} form={form} onChange={onChange} />
       <Toggle
         label="Trzynastka"
@@ -786,7 +800,15 @@ export function SalaryView({
     ],
     ['Podstawa, stopień i wysługa', ['base', 'rank', 'years', 'service']],
   ];
-  const diff = results[left].annual - results[right].annual;
+  const pair = [left, right] as const;
+  const short = { sg: 'SG', pol: 'Policja', sop: 'SOP' };
+  const lines: [string, (r: (typeof results)[typeof left]) => number][] = [
+    ['Brutto', (r) => r.grossMonthly],
+    ['Zdrowotna', (r) => r.healthInsurance],
+    ['Średni PIT', (r) => r.pitTax],
+    ['Mieszkaniowe', (r) => r.housingAllowance],
+    ['Inne świadczenia netto', (r) => r.free - r.housingAllowance],
+  ];
   return (
     <div className="pay space-y-4">
       <header>
@@ -812,66 +834,144 @@ export function SalaryView({
         />
       ) : tab === 'compare' ? (
         <>
-          <section className="card p-4">
-            <div className="grid gap-3 md:grid-cols-2 mb-3">
-              {([left, right] as const).map((current, i) => (
-                <fieldset
-                  key={current}
-                  className="pay-compare min-w-0 space-y-2"
-                  aria-label={names[current]}
-                >
-                  <label>
-                    Formacja {i + 1}
-                    <select
-                      value={current}
-                      onChange={(e) => {
-                        const next = e.target.value as Force | Agency;
-                        if (next === (i ? left : right)) {
-                          setLeft(right);
-                          setRight(left);
-                        } else (i ? setRight : setLeft)(next);
-                      }}
-                    >
-                      {agencies.map((a) => (
-                        <option key={a} value={a}>
-                          {names[a]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <ComparisonSettings
-                    service={current}
-                    form={form}
-                    onChange={onChange}
-                    result={results[current]}
-                  />
-                </fieldset>
+          <section className="card p-4 space-y-3">
+            <div className="pay-grid">
+              {pair.map((current, i) => (
+                <label key={i}>
+                  Formacja {i + 1}
+                  <select
+                    value={current}
+                    onChange={(e) => {
+                      const next = e.target.value as Force | Agency;
+                      if (next === (i ? left : right)) {
+                        setLeft(right);
+                        setRight(left);
+                      } else (i ? setRight : setLeft)(next);
+                    }}
+                  >
+                    {agencies.map((a) => (
+                      <option key={a} value={a}>
+                        {short[a]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               ))}
             </div>
-            <h3 aria-live="polite">
-              {diff === 0
-                ? 'Równe wynagrodzenia roczne'
-                : (diff > 0 ? names[left] : names[right]) +
-                  ' · więcej o ' +
-                  pln(Math.abs(diff)) +
-                  ' netto rocznie'}
-            </h3>
+            <div className="pay-match" aria-live="polite">
+              {(['totalMonthlyTakeHome', 'annual'] as const).map((metric) => {
+                const monthly = metric === 'totalMonthlyTakeHome';
+                const diff =
+                  Math.round(results[left][metric] * 100) -
+                  Math.round(results[right][metric] * 100);
+                return (
+                  <div key={metric}>
+                    <h3>
+                      {monthly
+                        ? 'Na rękę w miesiącu służby'
+                        : 'Łącznie netto za rok'}
+                    </h3>
+                    <div className="pay-grid">
+                      {pair.map((id) => (
+                        <div key={id}>
+                          <span>
+                            {short[id]}
+                            {!monthly && ' · ' + results[id].months + ' mies.'}
+                          </span>
+                          <strong>{pln(results[id][metric])}</strong>
+                        </div>
+                      ))}
+                    </div>
+                    <p>
+                      {diff === 0
+                        ? 'Obie kwoty są równe'
+                        : short[diff > 0 ? left : right] +
+                          ' · o ' +
+                          pln(Math.abs(diff) / 100) +
+                          ' więcej'}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+            {results[left].months !== results[right].months && (
+              <p className="pay-warning">
+                Różna liczba miesięcy służby wpływa na wynik roczny. Sprawdź
+                okresy w ustawieniach poniżej.
+              </p>
+            )}
+            <table className="pay-table">
+              <caption>Składniki wynagrodzenia w zł</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Miesięcznie</th>
+                  {pair.map((id) => (
+                    <th key={id} scope="col">
+                      {short[id]}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map(([label, read]) => (
+                  <tr key={label}>
+                    <th scope="row">{label}</th>
+                    {pair.map((id) => (
+                      <td key={id}>
+                        {read(results[id]).toLocaleString('pl-PL', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             <small>
-              {names[left]} minus {names[right]} w zwykłym miesiącu służby
-              &nbsp;{' '}
-              {pln(
-                results[left].totalMonthlyTakeHome -
-                  results[right].totalMonthlyTakeHome,
-              )}
-              . Zmiany zapisują się w profilu każdej formacji. Miasto określa
-              stawkę mieszkaniową. Dodatek stołeczny włącz osobno, jeśli
-              przysługuje.
+              Mieszkaniowe jest już wliczone w kwotę na rękę. Wynik roczny
+              uwzględnia też nagrody i wypłaty jednorazowe.
             </small>
           </section>
-          <div className="grid gap-4 md:grid-cols-2">
-            <Summary r={results[left]} title={names[left]} />
-            <Summary r={results[right]} title={names[right]} />
+          <div className="space-y-2">
+            <h3>Ustawienia formacji</h3>
+            <small>
+              Zmiany zapisują się w profilu każdej formacji. Dodatek stołeczny
+              włącz osobno, jeśli przysługuje.
+            </small>
+            <div className="grid gap-3 md:grid-cols-2 items-start">
+              {pair.map((current) => (
+                <details className="card pay-compare min-w-0" key={current}>
+                  <summary>
+                    {names[current]}
+                    <ChevronDown size={17} />
+                  </summary>
+                  <fieldset
+                    className="min-w-0 space-y-2"
+                    aria-label={names[current]}
+                  >
+                    <ComparisonSettings
+                      service={current}
+                      form={form}
+                      onChange={onChange}
+                      result={results[current]}
+                    />
+                  </fieldset>
+                </details>
+              ))}
+            </div>
           </div>
+          <details className="card p-4">
+            <summary>
+              Progi PIT i szczegółowe rozliczenia
+              <ChevronDown size={17} />
+            </summary>
+            <div className="grid gap-4 md:grid-cols-2 mt-3">
+              {pair.map((id) => (
+                <Summary key={id} r={results[id]} title={names[id]} />
+              ))}
+            </div>
+          </details>
         </>
       ) : (
         <div className="pay-layout" key={key}>

@@ -197,3 +197,66 @@
 .pay-compare .pay-row b {
   color: var(--accent);
 }
+.pay-match {
+  background: linear-gradient(120deg, #07533f, #116a50);
+  border-radius: 1rem;
+  color: white;
+  padding: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.pay-match > div + div {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #ffffff45;
+}
+.pay-match .pay-grid {
+  margin: 0.55rem 0;
+}
+.pay-match span {
+  color: #d3f4e8;
+  font-size: 0.79rem;
+}
+.pay-match strong {
+  display: block;
+  font-size: clamp(0.94rem, 4vw, 1.45rem);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.pay-match p {
+  color: #b0ffda;
+  font-weight: 650;
+}
+.pay-table {
+  table-layout: fixed;
+  width: 100%;
+  font-size: clamp(0.74rem, 3.3vw, 0.89rem);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.pay-table caption {
+  text-align: left;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+.pay-table th:first-child {
+  text-align: left;
+  width: 40%;
+}
+.pay-table th,
+.pay-table td {
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--surface-border);
+}
+.pay-table tbody th {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+@media (max-width: 370px) {
+  .pay-match {
+    padding: 0.7rem;
+  }
+  .pay-match .pay-grid {
+    gap: 0.35rem;
+  }
+}
