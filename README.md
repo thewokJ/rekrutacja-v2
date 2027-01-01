@@ -1,0 +1,33 @@
+# Rekrutacja SG / Policja 2027
+
+Aplikacja przeglądarkowa (**React 19 + TypeScript + Vite + Tailwind CSS v4 + PWA**) pomagająca przygotować się do złożenia dokumentów i testów rekrutacyjnych do **Straży Granicznej** (`NwOSG`, `MOSG`, `POSG`) oraz **Policji** (`KSP`).
+
+## Kluczowe terminy 2027
+- **Straż Graniczna — Plan A:** `8 marca 2027`
+- **Straż Graniczna — Plan B:** `28 czerwca 2027`
+- **Policja (KSP):** `15 czerwca 2027`, `29 września 2027`, `30 grudnia 2027`
+
+## Funkcjonalności
+- **Pulpit** — odliczanie dni do celów A/B i terminów KSP, wskaźniki gotowości, alert o limicie 500 miejsc SG w 2027 r. (Decyzja nr 280 KGSG z 23.12.2026 r.), lista najbliższych kroków i szybkie kontakty.
+- **Test wiedzy (491 unikalnych pytań)** — symulator SG (`10 pytań / 15 min / próg 6 pkt`) i KSP (`40 pytań / 40 min`), fiszki z wyszukiwarką i filtrem źródła (`77` startowych + `198` unikalnych z `strazgraniczna.pl` + `216` z `pytania2025.pdf` Akademii Policji w Szczytnie), wykres historii i import/eksport własnych pytań JSON.
+- **Sprawność fizyczna** — kalkulator norm SG (6 prób → `1–6 pkt rekrut.`) oraz Policji wg **Dz.U. 2025 poz. 248** (4 próby, min. `32/60 pkt` i każda próba zaliczona), stoper i timer interwałowy z dźwiękiem (Web Audio API), plany treningowe i dziennik z wykresami progresu.
+- **Porady i dokumenty** — checklista dokumentów SG i KSP, karty kontaktowe jednostek (`NwOSG`, `MOSG`, `POSG`, `KSP`), etapy rekrutacji, bank pytań na rozmowę kwalifikacyjną i tabela porównawcza `SG vs KSP`.
+- **Terminarz i Kalendarz** — kamienie milowe z przyciskiem przenoszenia niezrealizowanych zadań na Plan B (`28 czerwca 2027`), widok miesięczny i agenda oraz eksport **`.ics`**.
+- **Prywatność i PWA** — wszystkie dane zapisują się lokalnie w przeglądarce (`localStorage`), z pełną kopią zapasową **JSON** i trybem instalowalnym/offline.
+
+> **Uwaga dot. źródeł pytań:** oficjalny PDF Akademii Policji w Szczytnie (`pytania2025.pdf`) zawiera wyłącznie trzony pytań bez wariantów A–D i bez klucza odpowiedzi; strona `strazgraniczna.pl` również nie wyróżnia klucza odpowiedzi. Warianty i wyjaśnienia opracowano na podstawie obowiązujących przepisów prawa.
+
+## Uruchomienie
+
+```bash
+npm install
+npm run dev
+```
+
+Testy i build produkcyjny (z PWA):
+
+```bash
+npx vitest run
+npm run build
+npm run preview
+```
