@@ -1,549 +1,832 @@
 import { useState } from 'react';
-import { ExternalLink, Info, RotateCcw, Wallet } from 'lucide-react';
+import { RotateCcw, Wallet, ChevronDown } from 'lucide-react';
+import { counties } from '../data/housing';
 import {
-  BASE_AMOUNT_2026,
-  DEFAULT_SALARY_FORM,
+  DEFAULT_SALARY_FORM as defaults,
   POLICJA_GROUP_OPTIONS,
   POLICJA_RANK_OPTIONS,
-  SALARY_REFERENCE_LINKS,
   SG_GROUP_OPTIONS,
   SG_RANK_OPTIONS,
+  policeGroups,
+  laws,
+  PIT_THRESHOLD_ANNUAL as threshold,
+  UNDER26_EXEMPT_ANNUAL_LIMIT as limit,
+  type Force,
   type SalaryFormState,
+  type Benefits,
+  type Extra,
 } from '../data/salaryTables';
 import {
-  calculatePoliceSalary,
-  calculateSgSalary,
-  formatPln,
+  calculate,
+  formatPln as pln,
   type SalaryBreakdown,
 } from '../lib/salaryCalculator';
+import './salary.css';
 
-interface SalaryViewProps {
-  form: SalaryFormState;
-  onChange: (next: SalaryFormState) => void;
-}
-
-type SalaryTab = 'sg' | 'policja' | 'compare';
-
-function numInput(raw: string): number {
-  const n = Number(raw.replace(',', '.'));
-  return Number.isFinite(n) && n >= 0 ? n : 0;
-}
-
-function BreakdownList({ data, accentClass }: { data: SalaryBreakdown; accentClass: string }) {
-  const rows: { label: string; value: string; muted?: boolean; bold?: boolean }[] = [
-    { label: 'Uposażenie zasadnicze (brutto)', value: formatPln(data.baseSalary) },
-    {
-      label: `Wysługa lat (${data.seniorityPercent}%)`,
-      value: formatPln(data.seniorityAllowance),
-      muted: data.seniorityAllowance === 0,
-    },
-    { label: 'Dodatek za stopień', value: formatPln(data.rankAllowance) },
-    { label: 'Dodatek służbowy / funkcyjny', value: formatPln(data.serviceAllowance) },
-    {
-      label: 'Dodatek specjalny (graniczny / stołeczny)',
-      value: formatPln(data.specialAllowance),
-      muted: data.specialAllowance === 0,
-    },
-    {
-      label: 'Inne dodatki (OPP / morski / lotniczy)',
-      value: formatPln(data.otherAllowance),
-      muted: data.otherAllowance === 0,
-    },
-    { label: 'Razem brutto / mies.', value: formatPln(data.grossMonthly), bold: true },
-    { label: 'Składka zdrowotna (9%)', value: `− ${formatPln(data.healthInsurance)}` },
-    {
-      label: 'Zaliczka PIT (brak ZUS em.-rent.)',
-      value: data.pitTax === 0 ? '0,00 zł (ulga <26)' : `− ${formatPln(data.pitTax)}`,
-    },
-  ];
-
+function Field({
+  label,
+  value,
+  change,
+  max = 10000000,
+  min = 0,
+  step = 0.01,
+}: {
+  label: string;
+  value: number;
+  change: (n: number) => void;
+  max?: number;
+  min?: number;
+  step?: number;
+}) {
+  const [empty, setEmpty] = useState(false);
   return (
-    <div className="space-y-2 text-xs sm:text-sm">
-      {rows.map((r) => (
-        <div
-          key={r.label}
-          className={`flex items-center justify-between gap-3 py-1.5 border-b border-subtle last:border-0 ${
-            r.bold ? 'font-bold pt-2.5' : r.muted ? 'text-muted' : ''
-          }`}
-        >
-          <span className="min-w-0">{r.label}</span>
-          <span className={`font-mono whitespace-nowrap shrink-0 ${r.bold ? accentClass : ''}`}>
-            {r.value}
-          </span>
+    <label>
+      {label}
+      <input
+        type="number"
+        inputMode="decimal"
+        min={min}
+        max={max}
+        step={step}
+        value={empty ? '' : value || ''}
+        onBlur={() => setEmpty(false)}
+        placeholder="0"
+        onChange={(e) => {
+          setEmpty(!e.target.value);
+          change(
+            Math.min(
+              max,
+              Math.max(
+                min,
+                step === 1 ? Math.floor(+e.target.value) : +e.target.value,
+              ),
+            ),
+          );
+        }}
+      />
+    </label>
+  );
+}
+function Toggle({
+  label,
+  on,
+  change,
+}: {
+  label: string;
+  on: boolean;
+  change: (v: boolean) => void;
+}) {
+  return (
+    <label className="pay-check">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => change(e.target.checked)}
+      />
+      {label}
+    </label>
+  );
+}
+function Row({ title, value }: { title: string; value: number }) {
+  return (
+    <div className="pay-row">
+      <span>{title}</span>
+      <b>{pln(value)}</b>
+    </div>
+  );
+}
+function Summary({ r, title }: { r: SalaryBreakdown; title: string }) {
+  const { tax } = r;
+  return (
+    <div className="space-y-3 min-w-0">
+      <section className="pay-total">
+        <p>{title} · na rękę / miesiąc służby</p>
+        <strong>{pln(r.totalMonthlyTakeHome)}</strong>
+        <div className="pay-grid">
+          <div>
+            Średnio / 12 mies.<b>{pln(r.average)}</b>
+          </div>
+          <div>
+            Za rok · {r.months} mies. służby<b>{pln(r.annual)}</b>
+          </div>
         </div>
-      ))}
+        <Row title="Dodatki netto / mies." value={r.monthlyBonus} />
+        <Row title="Dodatki netto / rok" value={r.annualBonus} />
+      </section>
+      <section className="card p-4 space-y-2" aria-label="Próg podatkowy">
+        <h3>Próg podatkowy</h3>
+        <div
+          role="status"
+          className={tax.excess ? 'pay-warning' : 'pay-status'}
+        >
+          {tax.excess
+            ? 'Przekroczony próg PIT · 32%'
+            : tax.base === threshold
+              ? 'Osiągnięty próg PIT'
+              : 'Poniżej progu 32%'}
+        </div>
+        <Row title="Roczna podstawa PIT" value={tax.base} />
+        <progress
+          aria-label="Wykorzystanie progu PIT"
+          max={threshold}
+          value={Math.min(threshold, tax.base)}
+        />
+        <small>
+          Stawka 32% obejmuje tylko nadwyżkę ponad 120 000 zł. Szacunek dla tej
+          służby obejmuje trzynastkę za wskazany okres, jeśli jest włączona.
+        </small>
+        {tax.excess ? (
+          <>
+            <Row title="Nadwyżka w stawce 32%" value={tax.excess} />
+            <Row title="Podatek od nadwyżki" value={tax.excess * 0.32} />
+          </>
+        ) : (
+          <Row title="Do progu 32%" value={threshold - tax.base} />
+        )}
+        {tax.young && (
+          <>
+            <Row title="Ulga dla młodych · wykorzystano" value={tax.exempt} />
+            <progress
+              aria-label="Wykorzystanie ulgi dla młodych"
+              max={limit}
+              value={tax.exempt}
+            />
+            <small>
+              {tax.gross > limit
+                ? 'Przekroczono limit ulgi o ' + pln(tax.gross - limit)
+                : 'Pozostało ' + pln(limit - tax.exempt)}{' '}
+              z limitu 85 528 zł przychodu. To osobny limit.
+            </small>
+          </>
+        )}
+        <Row title="Szacowany PIT za rok" value={tax.pit} />
+      </section>
+      <details className="card p-4">
+        <summary>Rozliczenie brutto i netto</summary>
+        {r.items
+          .filter((i) => i.amount > 0 && i !== r.skipped)
+          .map((i) => (
+            <Row
+              key={i.id}
+              title={
+                i.name + (i.kind.startsWith('annual') ? ' / rok' : ' / mies.')
+              }
+              value={i.amount}
+            />
+          ))}
+        <hr />
+        {r.extras.map((x, i) => (
+          <Row
+            key={i}
+            title={
+              (x.name || 'Własna pozycja') +
+              (x.net ? ' netto' : ' brutto') +
+              (x.monthly ? ' / mies.' : ' / rok')
+            }
+            value={x.amount}
+          />
+        ))}
+        <Row title="Brutto / mies." value={r.grossMonthly} />
+        <Row title="Zdrowotna / mies." value={-r.healthInsurance} />
+        <Row title="Średni PIT bez nagród / mies." value={-r.pitTax} />
+        <Row title="Netto / mies." value={r.netMonthly} />
+        <Row title="Świadczenia netto / mies." value={r.free} />
+        <hr />
+        <Row title="Nieregularne brutto / rok" value={r.annualGross} />
+        <Row title="Nieregularne netto¹ / rok" value={r.annualFree} />
+        <Row title="Zdrowotna / rok" value={-r.health} />
+        <Row title="PIT / rok" value={-tax.pit} />
+        <Row title="Razem netto / rok" value={r.annual} />
+        <small>
+          ¹ Kwoty podane jako netto lub zwolnione. Sumy obejmują też własne
+          pozycje. Dodatki netto to różnica względem samej pensji zasadniczej.
+        </small>
+      </details>
     </div>
   );
 }
 
-export function SalaryView({ form, onChange }: SalaryViewProps) {
-  const [tab, setTab] = useState<SalaryTab>('sg');
-
-  const sgRes = calculateSgSalary(form);
-  const polRes = calculatePoliceSalary(form);
-
-  const updateSg = (patch: Partial<SalaryFormState['sg']>) =>
-    onChange({ ...form, sg: { ...form.sg, ...patch } });
-  const updatePol = (patch: Partial<SalaryFormState['pol']>) =>
-    onChange({ ...form, pol: { ...form.pol, ...patch } });
-
-  const applyPreset = (preset: 'sg_start' | 'sg_posg_border' | 'sg_after_course' | 'pol_ksp' | 'pol_opp') => {
-    if (preset === 'sg_start') {
-      setTab('sg');
-      onChange({
-        ...form,
-        yearsOfService: 0,
-        sg: {
-          category: 'przygotowawcza',
-          groupId: '01',
-          rankId: 'szeregowy',
-          serviceAllowance: 598,
-          borderAllowance: 0,
-          otherAllowance: 0,
-        },
-      });
-    } else if (preset === 'sg_posg_border') {
-      setTab('sg');
-      onChange({
-        ...form,
-        yearsOfService: 0,
-        sg: {
-          category: 'przygotowawcza',
-          groupId: '01',
-          rankId: 'szeregowy',
-          serviceAllowance: 598,
-          borderAllowance: 450,
-          otherAllowance: 0,
-        },
-      });
-    } else if (preset === 'sg_after_course') {
-      setTab('sg');
-      onChange({
-        ...form,
-        sg: {
-          category: 'przygotowawcza',
-          groupId: '02',
-          rankId: 'kapral',
-          serviceAllowance: 650,
-          borderAllowance: 0,
-          otherAllowance: 0,
-        },
-      });
-    } else if (preset === 'pol_ksp') {
-      setTab('policja');
-      onChange({
-        ...form,
-        yearsOfService: 0,
-        pol: {
-          groupId: '2',
-          rankId: 'posterunkowy',
-          serviceAllowance: 490,
-          capitalAllowance: 250,
-          otherAllowance: 0,
-        },
-      });
-    } else if (preset === 'pol_opp') {
-      setTab('policja');
-      onChange({
-        ...form,
-        yearsOfService: 0,
-        pol: {
-          groupId: '2',
-          rankId: 'posterunkowy',
-          serviceAllowance: 500,
-          capitalAllowance: 250,
-          otherAllowance: 550,
-        },
-      });
-    }
+export function SalaryView({
+  form,
+  onChange,
+}: {
+  form: SalaryFormState;
+  onChange: (f: SalaryFormState) => void;
+}) {
+  const [tab, setTab] = useState<Force | 'compare'>('sg');
+  const key = tab === 'pol' ? 'pol' : 'sg',
+    sg = key === 'sg',
+    f = form[key],
+    b = form.benefits?.[key] ?? {};
+  const names = {
+    sg: 'Straż Graniczna',
+    pol: 'Policja',
+    compare: 'Porównanie',
   };
-
-  const activeRes = tab === 'policja' ? polRes : sgRes;
-  const isPol = tab === 'policja';
-
+  const results = { sg: calculate(form, 'sg'), pol: calculate(form, 'pol') },
+    r = results[key];
+  const patch = (
+    data: Partial<Benefits>,
+    fields: Partial<SalaryFormState['sg'] & SalaryFormState['pol']> = {},
+  ) =>
+    onChange({
+      ...form,
+      [key]: { ...f, ...fields },
+      benefits: { ...form.benefits, [key]: { ...b, ...data } },
+    });
+  const reset = (id: string) => {
+    const overrides = { ...b.overrides };
+    delete overrides[id];
+    return overrides;
+  };
+  const extras = Array.isArray(b.extras) ? b.extras : [];
+  const update = (i: number, data: Partial<Extra>) =>
+    patch({ extras: extras.map((x, j) => (i === j ? { ...x, ...data } : x)) });
+  function preset(id: string) {
+    const start = id === 'start',
+      after = id === 'after',
+      border = id === 'border',
+      opp = id === 'opp';
+    const fields = sg
+      ? {
+          ...defaults.sg,
+          ...(after
+            ? { groupId: '02', rankId: 'kapral', serviceAllowance: 650 }
+            : {}),
+        }
+      : {
+          ...defaults.pol,
+          groupId: id === 'course' ? '1' : '2',
+          serviceAllowance: opp ? 500 : 490,
+        };
+    const warsaw = !sg && id !== 'course';
+    const settings: Benefits = {
+      young: r.young,
+      years: 0,
+      quarters: start || id === 'course',
+      county: warsaw ? '1465' : undefined,
+      enabled: { border, opp, capital: warsaw, home: warsaw },
+    };
+    onChange({
+      ...form,
+      [key]: fields,
+      benefits: { ...form.benefits, [key]: settings },
+    });
+  }
+  const groups = sg ? SG_GROUP_OPTIONS : POLICJA_GROUP_OPTIONS,
+    ranks = sg ? SG_RANK_OPTIONS : POLICJA_RANK_OPTIONS;
+  const sections: [string, string[]][] = [
+    [
+      'Mieszkanie i dodatki miesięczne',
+      ['home', 'capital', 'border', 'opp', 'long', 'mot'],
+    ],
+    ['Trzynastka, mundurówka i wypoczynek', ['13', 'uniform', 'holiday']],
+    [
+      'Specjalizacje i inne dodatki',
+      [
+        'counter',
+        'sea',
+        'air',
+        'dog',
+        'horse',
+        'field',
+        'control',
+        'trainer',
+        'special',
+        'other',
+      ],
+    ],
+    [
+      'Nadgodziny i wypłaty jednorazowe',
+      ['hours', 'jubilee', 'start', 'reward', 'travel'],
+    ],
+    ['Podstawa, stopień i wysługa', ['base', 'rank', 'years', 'service']],
+  ];
+  const diff = results.sg.annual - results.pol.annual;
   return (
-    <div className="space-y-5 sm:space-y-6">
-      <div className="flex flex-col gap-4">
-        <div className="min-w-0">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted mb-1">
-            <Wallet className="w-4 h-4 text-sg-600 dark:text-sg-500" />
-            Uposażenie mundurowe
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight">Kalkulator wynagrodzeń — SG i Policja</h1>
-          <p className="text-sm text-secondary mt-1">
-            Kwota bazowa 2026: <strong className="font-mono">{BASE_AMOUNT_2026.toFixed(2).replace('.', ',')} zł</strong>{' '}
-            (edytowalna) · brak składek ZUS em.-rent., tylko zdrowotna 9% + PIT (0% do 26 lat)
-          </p>
-        </div>
-
-        <div className="sections">
-          {(
-            [
-              { id: 'sg', label: 'Straż Graniczna' },
-              { id: 'policja', label: 'Policja (KSP)' },
-              { id: 'compare', label: 'Porównanie' },
-            ] as { id: SalaryTab; label: string }[]
-          ).map((t) => (
-            <button
-              key={t.id}
-              aria-pressed={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={`px-3.5 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                tab === t.id
-                  ? t.id === 'policja'
-                    ? 'bg-pol-800 text-white'
-                    : t.id === 'sg'
-                      ? 'bg-sg-800 text-white'
-                      : 'bg-[var(--surface-card)] text-[var(--text-primary)] shadow-xs'
-                  : 'text-secondary hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+    <div className="pay space-y-4">
+      <header>
+        <p className="flex items-center gap-2 text-secondary">
+          <Wallet size={16} /> Uposażenie mundurowe · stawki 2026
+        </p>
+        <h1 className="text-2xl font-bold mt-1">Kalkulator wynagrodzeń</h1>
+      </header>
+      <div className="sections">
+        {(['sg', 'pol', 'compare'] as const).map((t) => (
+          <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+            {names[t]}
+          </button>
+        ))}
       </div>
-
-      {/* Quick Presets */}
-      <div className="flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-        <span className="text-xs font-semibold text-muted whitespace-nowrap shrink-0">Presety:</span>
-        <button
-          onClick={() => applyPreset('sg_start')}
-          className="px-3 py-1.5 min-h-[36px] rounded-lg surface-muted hover:opacity-90 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
-        >
-          SG Start (~5 946 zł netto &lt;26)
-        </button>
-        <button
-          onClick={() => applyPreset('sg_posg_border')}
-          className="px-3 py-1.5 min-h-[36px] rounded-lg surface-muted hover:opacity-90 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
-        >
-          SG POSG + graniczny
-        </button>
-        <button
-          onClick={() => applyPreset('sg_after_course')}
-          className="px-3 py-1.5 min-h-[36px] rounded-lg surface-muted hover:opacity-90 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
-        >
-          SG po podoficerskim
-        </button>
-        <button
-          onClick={() => applyPreset('pol_ksp')}
-          className="px-3 py-1.5 min-h-[36px] rounded-lg bg-pol-50 dark:bg-pol-800/25 text-pol-800 dark:text-pol-100 hover:opacity-90 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
-        >
-          KSP po szkoleniu
-        </button>
-        <button
-          onClick={() => applyPreset('pol_opp')}
-          className="px-3 py-1.5 min-h-[36px] rounded-lg bg-pol-50 dark:bg-pol-800/25 text-pol-800 dark:text-pol-100 hover:opacity-90 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
-        >
-          KSP OPP Warszawa
-        </button>
-        <button
-          onClick={() => onChange(DEFAULT_SALARY_FORM)}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-lg border border-subtle text-xs text-muted hover:text-[var(--text-primary)] cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <RotateCcw className="w-3 h-3" /> Reset
-        </button>
-      </div>
-
-      {/* Shared settings */}
-      <div className="card p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-end">
-        <label className="space-y-1 text-xs">
-          <span className="font-semibold text-secondary">Kwota bazowa (zł)</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min={0}
-            value={form.baseAmount}
-            onChange={(e) => onChange({ ...form, baseAmount: numInput(e.target.value) })}
-            className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-transparent font-mono text-sm font-semibold"
-          />
-        </label>
-        <label className="space-y-1 text-xs">
-          <span className="font-semibold text-secondary">Wysługa (pełne lata)</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={40}
-            value={form.yearsOfService}
-            onChange={(e) =>
-              onChange({ ...form, yearsOfService: Math.min(40, Math.floor(numInput(e.target.value))) })
-            }
-            className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-transparent font-mono text-sm font-semibold"
-          />
-        </label>
-        <label className="space-y-1 text-xs">
-          <span className="font-semibold text-secondary">Świadczenie mieszkaniowe (nieopod.)</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="50"
-            value={form.housingAllowance}
-            onChange={(e) => onChange({ ...form, housingAllowance: numInput(e.target.value) })}
-            className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-transparent font-mono text-sm font-semibold"
-          />
-        </label>
-        <label className="min-h-[44px] flex items-center gap-2.5 px-3 rounded-xl border border-subtle hover:bg-[var(--surface-muted)] cursor-pointer text-xs sm:text-sm">
-          <input
-            type="checkbox"
-            checked={form.under26}
-            onChange={(e) => onChange({ ...form, under26: e.target.checked })}
-            className="w-4 h-4 accent-sg-600 shrink-0"
-          />
-          <span className="font-medium">Ulga do 26 lat (0% PIT)</span>
-        </label>
-      </div>
-
-      {/* SG or Policja Calculator */}
-      {tab !== 'compare' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
-          {/* Form */}
-          <section className="card p-4 sm:p-5 space-y-4 lg:col-span-3">
-            <h2 className="font-bold text-base">
-              Parametry — {isPol ? 'Policja (KSP)' : 'Straż Graniczna'}
-            </h2>
-
-            {!isPol ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <label className="space-y-1 text-xs sm:col-span-2">
-                  <span className="font-semibold text-secondary">Kategoria służby (SG)</span>
-                  <select
-                    value={form.sg.category}
-                    onChange={(e) =>
-                      updateSg({ category: e.target.value as 'przygotowawcza' | 'stala' })
-                    }
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-[var(--surface-card)] text-sm"
-                  >
-                    <option value="przygotowawcza">Kat. II — służba przygotowawcza / kontraktowa</option>
-                    <option value="stala">Kat. I — służba stała (wyższy mnożnik ~+0,09)</option>
-                  </select>
-                </label>
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-secondary">Grupa zaszeregowania</span>
-                  <select
-                    value={form.sg.groupId}
-                    onChange={(e) => updateSg({ groupId: e.target.value })}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-[var(--surface-card)] text-sm"
-                  >
-                    {SG_GROUP_OPTIONS.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.label} (×{g.multiplier})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-secondary">Stopień służbowy SG</span>
-                  <select
-                    value={form.sg.rankId}
-                    onChange={(e) => updateSg({ rankId: e.target.value })}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-[var(--surface-card)] text-sm"
-                  >
-                    {SG_RANK_OPTIONS.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.label} (×{r.multiplier})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-secondary">Dodatek służbowy (zł brutto)</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    value={form.sg.serviceAllowance}
-                    onChange={(e) => updateSg({ serviceAllowance: numInput(e.target.value) })}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-transparent font-mono text-sm"
-                  />
-                </label>
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-secondary">Dodatek graniczny (zł brutto)</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    value={form.sg.borderAllowance}
-                    onChange={(e) => updateSg({ borderAllowance: numInput(e.target.value) })}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-transparent font-mono text-sm"
-                  />
-                </label>
-                <label className="space-y-1 text-xs sm:col-span-2">
-                  <span className="font-semibold text-secondary">Inne dodatki (np. morski / lotniczy, zł brutto)</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    value={form.sg.otherAllowance}
-                    onChange={(e) => updateSg({ otherAllowance: numInput(e.target.value) })}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-transparent font-mono text-sm"
-                  />
-                </label>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-secondary">Grupa zaszeregowania</span>
-                  <select
-                    value={form.pol.groupId}
-                    onChange={(e) => updatePol({ groupId: e.target.value })}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-[var(--surface-card)] text-sm"
-                  >
-                    {POLICJA_GROUP_OPTIONS.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.label} (×{g.multiplier})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-secondary">Stopień policyjny</span>
-                  <select
-                    value={form.pol.rankId}
-                    onChange={(e) => updatePol({ rankId: e.target.value })}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-[var(--surface-card)] text-sm"
-                  >
-                    {POLICJA_RANK_OPTIONS.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.label} (×{r.multiplier})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-secondary">Dodatek służbowy / funkcyjny (zł brutto)</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    value={form.pol.serviceAllowance}
-                    onChange={(e) => updatePol({ serviceAllowance: numInput(e.target.value) })}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-transparent font-mono text-sm"
-                  />
-                </label>
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-secondary">Dodatek stołeczny — KSP (zł brutto)</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    value={form.pol.capitalAllowance}
-                    onChange={(e) => updatePol({ capitalAllowance: numInput(e.target.value) })}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-transparent font-mono text-sm"
-                  />
-                </label>
-                <label className="space-y-1 text-xs sm:col-span-2">
-                  <span className="font-semibold text-secondary">Inne dodatki (np. OPP / terenowy, zł brutto)</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    value={form.pol.otherAllowance}
-                    onChange={(e) => updatePol({ otherAllowance: numInput(e.target.value) })}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-subtle bg-transparent font-mono text-sm"
-                  />
-                </label>
-              </div>
-            )}
-          </section>
-
-          {/* Result card */}
-          <section className="card p-4 sm:p-5 space-y-4 lg:col-span-2">
-            <div
-              className={`rounded-xl p-4 text-white space-y-1 ${
-                isPol ? 'bg-pol-800' : 'bg-sg-800'
-              }`}
-            >
-              <div className="text-[11px] uppercase tracking-wider text-white/80 font-semibold">
-                Na rękę miesięcznie {form.under26 ? '(ulga <26)' : ''}
-              </div>
-              <div className="font-mono text-3xl sm:text-4xl font-bold">
-                {formatPln(activeRes.totalMonthlyTakeHome)}
-              </div>
-              <div className="text-xs text-white/80 flex flex-wrap justify-between gap-2 pt-1">
-                <span>Brutto: {formatPln(activeRes.grossMonthly)}</span>
-                <span>Rocznie (+13): {formatPln(activeRes.annualNetWith13th)}</span>
-              </div>
-              {activeRes.housingAllowance > 0 && (
-                <div className="text-[11px] text-white/85 pt-0.5">
-                  W tym mieszkaniowe: {formatPln(activeRes.housingAllowance)} (bez podatku)
-                </div>
+      {tab === 'compare' ? (
+        <>
+          <section className="card p-4">
+            <h3>
+              {diff === 0
+                ? 'Równe wynagrodzenia roczne'
+                : (diff > 0 ? 'Straż Graniczna' : 'Policja') +
+                  ' · więcej o ' +
+                  pln(Math.abs(diff)) +
+                  ' netto rocznie'}
+            </h3>
+            <small>
+              SG minus Policja w zwykłym miesiącu służby &nbsp;{' '}
+              {pln(
+                results.sg.totalMonthlyTakeHome -
+                  results.pol.totalMonthlyTakeHome,
               )}
-            </div>
-
-            <BreakdownList
-              data={activeRes}
-              accentClass={
-                isPol ? 'text-pol-800 dark:text-pol-100' : 'text-sg-700 dark:text-sg-500'
-              }
-            />
+              . Zmień ustawienia w zakładkach formacji.
+            </small>
           </section>
-        </div>
-      ) : (
-        /* Compare SG vs Policja */
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-          <div className="card p-4 sm:p-5 space-y-4 border-t-4 border-t-sg-800">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-sg-700 dark:text-sg-500">
-                Straż Graniczna
-              </div>
-              <div className="font-mono text-3xl font-bold mt-1">
-                {formatPln(sgRes.totalMonthlyTakeHome)}
-                <span className="text-xs font-sans font-normal text-muted"> / mies.</span>
-              </div>
-              <div className="text-xs text-secondary mt-0.5">
-                Brutto: {formatPln(sgRes.grossMonthly)} · Rocznie z „13”: {formatPln(sgRes.annualNetWith13th)}
-              </div>
-            </div>
-            <BreakdownList data={sgRes} accentClass="text-sg-700 dark:text-sg-500" />
+          <div className="grid gap-4 md:grid-cols-2">
+            <Summary r={results.sg} title={names.sg} />
+            <Summary r={results.pol} title={names.pol} />
           </div>
-
-          <div className="card p-4 sm:p-5 space-y-4 border-t-4 border-t-pol-800">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-pol-800 dark:text-pol-100">
-                Policja (KSP)
+        </>
+      ) : (
+        <div className="pay-layout" key={key}>
+          <Summary r={r} title={names[key]} />
+          <div className="space-y-3 min-w-0">
+            <section className="card p-4 space-y-3">
+              <h3>Profil służby</h3>
+              <small>Przykłady zastępują ustawienia tej formacji.</small>
+              <div className="flex flex-wrap gap-2">
+                {(sg
+                  ? [
+                      ['start', 'SG start'],
+                      ['border', 'POSG · granica'],
+                      ['after', 'Po kursie'],
+                    ]
+                  : [
+                      ['course', 'Kursant'],
+                      ['ksp', 'KSP'],
+                      ['opp', 'OPP Warszawa'],
+                    ]
+                ).map(([id, t]) => (
+                  <button
+                    className="pay-btn"
+                    key={id}
+                    onClick={() => preset(id)}
+                  >
+                    {t}
+                  </button>
+                ))}
               </div>
-              <div className="font-mono text-3xl font-bold mt-1">
-                {formatPln(polRes.totalMonthlyTakeHome)}
-                <span className="text-xs font-sans font-normal text-muted"> / mies.</span>
+              <div className="pay-grid">
+                <label>
+                  Służba
+                  <select
+                    value={
+                      sg
+                        ? form.sg.category
+                        : r.permanent
+                          ? 'stala'
+                          : 'przygotowawcza'
+                    }
+                    onChange={(e) =>
+                      sg
+                        ? patch(
+                            {},
+                            {
+                              category: e.target
+                                .value as SalaryFormState['sg']['category'],
+                              groupId:
+                                e.target.value !== 'stala' && +f.groupId > 17
+                                  ? '17'
+                                  : f.groupId,
+                            },
+                          )
+                        : patch({ permanent: e.target.value === 'stala' })
+                    }
+                  >
+                    <option value="przygotowawcza">Przygotowawcza</option>
+                    <option value="stala">Stała</option>
+                    {sg && <option value="kontraktowa">Kontraktowa</option>}
+                  </select>
+                </label>
+                <label>
+                  Grupa
+                  <select
+                    value={f.groupId}
+                    onChange={(e) =>
+                      patch({ column: undefined }, { groupId: e.target.value })
+                    }
+                  >
+                    {groups
+                      .filter((g) => !sg || r.permanent || +g.id < 18)
+                      .map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.label}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  Stopień
+                  <select
+                    value={f.rankId}
+                    onChange={(e) => patch({}, { rankId: e.target.value })}
+                  >
+                    {ranks.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {!sg && (
+                  <label>
+                    Kolumna zaszeregowania
+                    <select
+                      value={r.column}
+                      onChange={(e) => patch({ column: +e.target.value })}
+                    >
+                      {(policeGroups[f.groupId] ?? []).map((v, i) =>
+                        v ? (
+                          <option key={i} value={i}>
+                            {'ABCD'[i]} · {v}
+                          </option>
+                        ) : null,
+                      )}
+                    </select>
+                  </label>
+                )}
+                <Field
+                  label="Staż w latach"
+                  value={r.years}
+                  max={60}
+                  step={0.5}
+                  change={(years) => patch({ years })}
+                />
+                <Field
+                  label="Miesiące służby w roku"
+                  value={r.months}
+                  min={1}
+                  max={12}
+                  step={1}
+                  change={(months) => patch({ months })}
+                />
+                <Field
+                  label="Baza obu formacji (zł)"
+                  value={form.baseAmount}
+                  change={(baseAmount) => onChange({ ...form, baseAmount })}
+                />
               </div>
-              <div className="text-xs text-secondary mt-0.5">
-                Brutto: {formatPln(polRes.grossMonthly)} · Rocznie z „13”: {formatPln(polRes.annualNetWith13th)}
-              </div>
-            </div>
-            <BreakdownList data={polRes} accentClass="text-pol-800 dark:text-pol-100" />
+              <Toggle
+                label="Ulga dla młodych · poniżej 26 lat"
+                on={r.young}
+                change={(young) => patch({ young })}
+              />
+            </section>
+            {sections.map(([title, ids], index) => (
+              <details className="card p-4" key={title} open={index < 2}>
+                <summary>
+                  {title}
+                  <ChevronDown size={17} />
+                </summary>
+                {ids.map((id) => {
+                  const item = r.items.find((i) => i.id === id);
+                  if (!item) return null;
+                  const override = b.overrides?.[id] !== undefined;
+                  return (
+                    <div className="pay-item" key={id}>
+                      {id === 'home' && (
+                        <>
+                          <Toggle
+                            label="Szkolenie, kwatera lub brak prawa"
+                            on={!!b.quarters}
+                            change={(quarters) => patch({ quarters })}
+                          />
+                          <label>
+                            Powiat lub miasto do naliczenia świadczenia
+                            <select
+                              disabled={b.quarters}
+                              value={b.county ?? ''}
+                              onChange={(e) =>
+                                patch({
+                                  county: e.target.value,
+                                  overrides: reset(id),
+                                  enabled: {
+                                    ...b.enabled,
+                                    home: !!e.target.value,
+                                  },
+                                })
+                              }
+                            >
+                              <option value="">
+                                Wybierz lokalizację lub wpisz kwotę
+                              </option>
+                              {counties.map(([code, name, value]) => (
+                                <option key={code} value={code}>
+                                  {name} · {value} zł
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        </>
+                      )}
+                      <div className="pay-row">
+                        {item.blocked ? (
+                          <span>{item.name} · niedostępne</span>
+                        ) : (
+                          <Toggle
+                            label={item.name}
+                            on={item.on}
+                            change={(on) =>
+                              patch({ enabled: { ...b.enabled, [id]: on } })
+                            }
+                          />
+                        )}
+                        <b>{pln(item.amount)}</b>
+                      </div>
+                      {r.skipped === item && (
+                        <small className="pay-warning">
+                          Pominięto przy zbiegu dodatków.
+                        </small>
+                      )}
+                      {item.hint && <small>{item.hint}</small>}
+                      {item.on && (
+                        <>
+                          {id === 'uniform' && (sg || r.permanent) && (
+                            <>
+                              <label>
+                                Norma
+                                <select
+                                  value={
+                                    !sg && r.norm === 'first'
+                                      ? 'regular'
+                                      : r.norm
+                                  }
+                                  onChange={(e) =>
+                                    patch({ uniform: e.target.value })
+                                  }
+                                >
+                                  <option value="regular">
+                                    {sg
+                                      ? 'Kolejne lata'
+                                      : 'Prewencja / kontrterroryzm'}
+                                  </option>
+                                  {sg ? (
+                                    <>
+                                      <option value="first">
+                                        Rok przyjęcia · wydanie w naturze
+                                      </option>
+                                      <option value="command">
+                                        Komendant Główny / zastępca
+                                      </option>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <option value="traffic">
+                                        Ruch drogowy, patrol, konwoje i pokrewne
+                                      </option>
+                                      <option value="crime">
+                                        Kryminalna i wspomagająca
+                                      </option>
+                                    </>
+                                  )}
+                                </select>
+                              </label>
+                              {!sg && (
+                                <Toggle
+                                  label="Norma dla kobiet"
+                                  on={!!b.female}
+                                  change={(female) => patch({ female })}
+                                />
+                              )}
+                            </>
+                          )}
+                          {id === 'holiday' && (
+                            <Field
+                              label="Uprawnione osoby"
+                              min={1}
+                              step={1}
+                              value={b.people ?? 1}
+                              change={(people) => patch({ people })}
+                            />
+                          )}
+                          {id === 'trainer' && (
+                            <>
+                              <Field
+                                label="Suma stawek instruktorskich (%)"
+                                min={0}
+                                step={1}
+                                max={30}
+                                value={b.trainerRate ?? 0}
+                                change={(trainerRate) =>
+                                  patch({ trainerRate, overrides: reset(id) })
+                                }
+                              />
+                              <small>
+                                Spadochroniarstwo (mistrzowska / I / II / III)
+                                15 / 13 / 10 / 8%. Nurkowanie I klasy 13%,
+                                pozostałe uprawnienia z tabeli 10%. Łącznie do
+                                30%.
+                              </small>
+                            </>
+                          )}
+                          {id === 'field' && (
+                            <Field
+                              label="Dni w roku"
+                              min={0}
+                              step={1}
+                              max={366}
+                              value={b.fieldDays ?? 0}
+                              change={(fieldDays) => patch({ fieldDays })}
+                            />
+                          )}
+                          {id === 'air' && (
+                            <label>
+                              Próg nalotu (ogółem / dowódca)
+                              <select
+                                value={b.airRate ?? 0}
+                                onChange={(e) =>
+                                  patch({
+                                    airRate: +e.target.value,
+                                    overrides: reset(id),
+                                  })
+                                }
+                              >
+                                {[
+                                  'Wybierz stawkę',
+                                  '60% · mechanik' +
+                                    (sg ? ' / operator / technik' : ''),
+                                  '80% · do 350 h',
+                                  '100% · ponad 350 / 100 h',
+                                  '120% · ponad 500 / 300 h',
+                                  '140% · ponad 1000 / 500 h',
+                                  '160% · ponad 1500 / 700 h',
+                                  '180% · ponad 2000 / 1000 h',
+                                ].map((name, i) => (
+                                  <option key={i} value={i ? 40 + i * 20 : 0}>
+                                    {name}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
+                          {id === 'hours' && (
+                            <Field
+                              label="Godziny w roku"
+                              value={b.hours ?? 0}
+                              change={(hours) => patch({ hours })}
+                            />
+                          )}
+                          {id === 'dog' && (
+                            <Field
+                              label="Liczba psów"
+                              min={1}
+                              step={1}
+                              value={b.dogs ?? 1}
+                              change={(dogs) => patch({ dogs })}
+                            />
+                          )}
+                          {id === 'horse' && (
+                            <Field
+                              label="Liczba koni"
+                              min={1}
+                              step={1}
+                              value={b.horses ?? 1}
+                              change={(horses) => patch({ horses })}
+                            />
+                          )}
+                          <div className="flex gap-2 items-end">
+                            <Field
+                              label={
+                                (item.kind.toLowerCase().includes('free')
+                                  ? 'Netto'
+                                  : 'Brutto') +
+                                (item.kind.startsWith('annual')
+                                  ? ' / rok'
+                                  : ' / mies.') +
+                                (override ? ' · ręcznie' : '')
+                              }
+                              value={item.amount}
+                              change={(v) =>
+                                patch({
+                                  overrides: { ...b.overrides, [id]: v },
+                                })
+                              }
+                            />
+                            {override && (
+                              <button
+                                className="pay-btn"
+                                onClick={() => patch({ overrides: reset(id) })}
+                              >
+                                Przywróć {pln(item.auto)}
+                              </button>
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </details>
+            ))}
+            <details className="card p-4">
+              <summary>
+                Własne pozycje ({extras.length})<ChevronDown size={17} />
+              </summary>
+              {extras.map((x, i) => (
+                <div key={i} className="pay-item">
+                  <label>
+                    Nazwa
+                    <input
+                      value={x.name}
+                      onChange={(e) => update(i, { name: e.target.value })}
+                    />
+                  </label>
+                  <Field
+                    label="Kwota (zł)"
+                    value={x.amount}
+                    change={(amount) => update(i, { amount })}
+                  />
+                  <Toggle
+                    label="Miesięcznie (odznacz dla sumy rocznej)"
+                    on={x.monthly}
+                    change={(monthly) => update(i, { monthly })}
+                  />
+                  <Toggle
+                    label="Kwota netto bez dalszych potrąceń"
+                    on={x.net}
+                    change={(net) => update(i, { net })}
+                  />
+                  <button
+                    className="pay-btn"
+                    onClick={() =>
+                      patch({ extras: extras.filter((_, j) => i !== j) })
+                    }
+                  >
+                    Usuń
+                  </button>
+                </div>
+              ))}
+              <button
+                className="pay-btn mt-2"
+                onClick={() =>
+                  patch({
+                    extras: [
+                      ...extras,
+                      { name: '', amount: 0, monthly: true, net: false },
+                    ],
+                  })
+                }
+              >
+                + Dodaj pozycję
+              </button>
+            </details>
+            <button className="pay-btn" onClick={() => onChange(defaults)}>
+              <RotateCcw size={14} /> Reset obu formacji
+            </button>
           </div>
         </div>
       )}
-
-      {/* Disclaimer & Reference Links */}
-      <div className="card p-4 space-y-3 text-xs text-secondary">
-        <div className="flex items-start gap-2.5">
-          <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
-          <p>
-            Kalkulator ma charakter szacunkowy (mnożniki stopni są ustawowe dla kwoty bazowej{' '}
-            <strong className="font-mono">2 259,01 zł</strong> w 2026 r., natomiast mnożniki wyższych grup
-            zaszeregowania i dodatki służbowe / graniczne / stołeczne mogą się różnić zależnie od stanowiska
-            i jednostki). Roczna kwota zawiera szacowaną „trzynastkę” (~1× netto).
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-2 border-t border-subtle">
-          <span className="font-semibold text-[var(--text-primary)]">Zewnętrzne kalkulatory:</span>
-          {SALARY_REFERENCE_LINKS.map((lnk) => (
+      <details className="card p-4 space-y-3">
+        <summary>
+          Założenia i źródła stawek
+          <ChevronDown size={17} />
+        </summary>
+        <p>
+          Symulacja według stawek 2026, bez prognozy podwyżek na 2027.
+          Mieszkaniowe od 1 lipca 2025 r. według powiatu (300 zł × mnożnik).
+          Wybierz właściwe miejsce służby lub zamieszkania zgodnie z decyzją.
+          Nie doliczamy automatycznie dawnego remontowego.
+        </p>
+        <p>
+          Wynik zakłada stałe warunki przez podaną liczbę miesięcy. Trzynastkę
+          przypisujemy do roku, za który przysługuje, choć wypłata zwykle
+          następuje w kolejnym. Dla PIT według wypłat wpisz faktycznie otrzymaną
+          kwotę. Własne dodatki nie wchodzą do podstawy nagród.
+        </p>
+        <p>
+          Szacujemy PIT bez innych dochodów, z kosztami 250 zł za miesiąc i
+          kwotą zmniejszającą 3600 zł rocznie. Składka zdrowotna wynosi 9%
+          uposażenia z dodatkami, bez nagród i odrębnych świadczeń. Własne kwoty
+          brutto rozliczamy tylko w PIT. Płatności netto pomijamy w PIT i
+          składce. Przy szczególnych zwolnieniach użyj własnej kwoty netto.
+          Faktyczne zaliczki mogą się różnić.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          {laws.map(([name, id]) => (
             <a
-              key={lnk.url}
-              href={lnk.url}
+              key={id}
+              href={'https://eli.gov.pl/eli/DU/' + id + '/ogl'}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-sg-700 dark:text-sg-500 font-semibold hover:underline"
             >
-              {lnk.label} <ExternalLink className="w-3 h-3 shrink-0" />
+              {name} · Dz.U. {id}
             </a>
           ))}
+          <a
+            href="https://www.podatki.gov.pl/pit/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Ministerstwo Finansów · PIT
+          </a>
         </div>
-      </div>
+      </details>
     </div>
   );
 }
